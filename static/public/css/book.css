@@ -80,10 +80,12 @@
 .file__download { flex: 1; min-width: 0; justify-content: flex-start; }
 .file__remove { flex: none; border-left: 0; }
 
-/* The Convert menu. */
-.convert { position: relative; }
+/* The menus under Send (a format) and Convert to… (a format to make). */
+.send, .convert { position: relative; }
 .convert .btn { width: 100%; }
-.convert__menu {
+.send__caret { display: inline-flex; margin-left: var(--space-1-5); }
+.send__caret[hidden] { display: none; }
+.menu {
   position: absolute;
   z-index: var(--z-dropdown);
   top: calc(100% + 6px);
@@ -95,16 +97,30 @@
   background: var(--paper);
   box-shadow: 6px 6px 0 var(--ink);
 }
-.convert__menu--open { display: block; }
-.convert__option {
+.menu--open { display: block; }
+.menu__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
   width: 100%;
   padding: var(--space-3) var(--space-4);
   text-align: left;
   font: var(--font-extrabold) var(--type-label) / 1 var(--font-mono);
   border-bottom: var(--line-control) solid var(--paper-3);
 }
-.convert__menu li:last-child .convert__option { border-bottom: 0; }
-.convert__option:hover { background: var(--ink); color: var(--paper); }
+.menu li:last-child .menu__option { border-bottom: 0; }
+.menu__option:hover,
+.menu__option:focus-visible { background: var(--ink); color: var(--paper); outline: 0; }
+.menu__mark {
+  padding: 3px 6px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font: var(--font-extrabold) 10px / 1 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.menu__mark[hidden] { display: none; }
 
 /* Your reading. */
 .reading__percent {

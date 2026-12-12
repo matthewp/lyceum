@@ -2,11 +2,22 @@
 import { bookFilename } from "../book-filename.ts";
 import { fileSize } from "./format.ts";
 
-// The format sent to a device, when a book has several.
+// Which format suits an e-reader best, when a book has several.
 const SEND_PRIORITY = ["EPUB", "KEPUB", "AZW3", "MOBI", "PDF", "CBZ", "CBR", "TXT"];
 
+const rank = (f: string) => {
+  const i = SEND_PRIORITY.indexOf(f.toUpperCase());
+  return i === -1 ? SEND_PRIORITY.length : i;
+};
+
+/** A book's formats, the best to send to a device first. */
+export function sendFormats(formats: string[]): string[] {
+  return [...formats].sort((a, b) => rank(a) - rank(b));
+}
+
+/** The best format to send, if the book has any. */
 export function sendFormat(formats: string[]): string | null {
-  return SEND_PRIORITY.find((f) => formats.includes(f)) ?? formats[0] ?? null;
+  return sendFormats(formats)[0] ?? null;
 }
 
 export interface BookFile {

@@ -41,11 +41,23 @@ export const needsRediscovery = (ctx, ev) => ev.data.needsRediscovery === true;
 export const foundDevices = (ctx, ev) => ev.data.devices ?? [];
 export const unreachableText = (ctx) => `Couldn't reach ${ctx.device}. Put it in transfer mode and try again.`;
 
+// With several formats, Send opens a menu of them, the best first.
+export const hasChoices = (ctx) => (ctx.choices ?? []).length > 0;
+export const firstChoiceName = (ctx) => ctx.choices[0].name;
+export const firstChoiceBest = (ctx) => ctx.choices[0].best;
+export const restChoices = (ctx) => ctx.choices.slice(1);
+export const hasMenu = (ctx) => (ctx.options ?? []).length > 0;
+export const sendMenuKey = (ctx) => `send:${ctx.device}`;
+export const menuText = () => "menu";
+export const notBest = (ctx) => !ctx.best;
+export const chosenFormat = (ctx, ev) => ev.data.context.name;
+
 // --- The lists, from page data, one item at a time ---
 
 export const hasDevices = (ctx) => (ctx.devices ?? []).length > 0;
 export const firstDevice = (ctx) => ctx.devices[0].name;
 export const firstSendFormat = (ctx) => ctx.devices[0].format;
+export const firstSendChoices = (ctx) => ctx.devices[0].choices;
 export const firstSendDetail = (ctx) => ctx.devices[0].detail;
 export const firstSendClass = (ctx) => ctx.devices[0].buttonClass;
 export const restDevices = (ctx) => ctx.devices.slice(1);
@@ -113,11 +125,18 @@ export const firstFormat = (ctx) => ctx.formats[0];
 export const restFormats = (ctx) => ctx.formats.slice(1);
 export const noOptions = (ctx) => (ctx.options ?? []).length === 0;
 
+// Clicks anywhere, so an open menu can close when one lands outside it.
 export const pageClicks = listener((send) => {
-  const onClick = () => send("pageClick");
+  const onClick = (e) => send("pageClick", e);
   document.addEventListener("click", onClick);
   return () => document.removeEventListener("click", onClick);
 });
+// The menu is the element marked data-menu with the machine's menuKey.
+export function clickedOutside(ctx, ev) {
+  const el = ev.data?.target?.closest?.("[data-menu]");
+  return !el || el.dataset.menu !== ctx.menuKey;
+}
+export const convertMenuKey = () => "convert";
 export const convertBook = (ctx) =>
   postForm(`/app/book/${ctx.bookId}/convert`, { to_format: ctx.target.context.name });
 // The server answers with the new file.
@@ -125,5 +144,5 @@ export const convertedFile = (ctx, ev) => ev.data.file;
 export const convertClass = () => "btn btn--small btn--wide";
 export const convertingClass = () => "btn btn--small btn--wide btn--busy";
 export const convertFailedClass = () => "btn btn--small btn--wide btn--danger";
-export const menuClass = () => "convert__menu";
-export const menuOpenClass = () => "convert__menu convert__menu--open";
+export const menuClass = () => "menu";
+export const menuOpenClass = () => "menu menu--open";

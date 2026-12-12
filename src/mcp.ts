@@ -15,6 +15,7 @@ import { getOpdsSettings, setOpdsSettings } from "./opds.ts";
 import { getKosyncSettings, setKosyncSettings } from "./kosync.ts";
 import { urlToEpub } from "./url-to-epub.ts";
 import { getBookProgress } from "./book-progress.ts";
+import { sendFormat } from "./lib/book-files.ts";
 
 export function createMcpServer(storage: StorageBackend, baseUrl: string): McpServer {
   const server = new McpServer({
@@ -486,13 +487,15 @@ export function createMcpServer(storage: StorageBackend, baseUrl: string): McpSe
     inputSchema: {
       device_name: z.string().describe("Name of the target device"),
       book_id: z.coerce.number().describe("The book ID"),
-      format: z.string().describe("File format (e.g. EPUB, PDF)"),
+      format: z.string().optional().describe("File format (e.g. EPUB, PDF). Defaults to the best one the book has for an e-reader (EPUB first)."),
     },
-  }, async ({ device_name, book_id, format }) => {
+  }, async ({ device_name, book_id, format: asked }) => {
     try {
       // Get book metadata for the filename
       const book = await storage.getBook(book_id);
       if (!book) throw new Error(`Book ${book_id} not found`);
+      const format = asked?.toUpperCase() || sendFormat((book.formats as string[] | undefined) ?? []);
+      if (!format) throw new Error(`Book ${book_id} has no files to send`);
       const filename = bookFilename(book.title, (book.authors as string[]) ?? [], format);
 
       const downloadPath = storage.bookDownloadPath(format, book_id);

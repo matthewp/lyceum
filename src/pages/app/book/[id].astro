@@ -8,7 +8,7 @@ import { storage } from "../../../lib/context.ts";
 import { bookId } from "../../../lib/book-id.ts";
 import { listDevices } from "../../../devices/index.ts";
 import { getBookProgress } from "../../../book-progress.ts";
-import { bookFile, sendFormat } from "../../../lib/book-files.ts";
+import { bookFile, sendFormats } from "../../../lib/book-files.ts";
 import { ago } from "../../../lib/format.ts";
 
 // The formats the converter can make.
@@ -22,13 +22,15 @@ const [progress, sizes] = await Promise.all([getBookProgress(book.id, storage), 
 const formats = book.formats ?? [];
 const convertable = process.env.CONVERTER_URL ? CONVERTABLE.filter((f) => !formats.includes(f)) : [];
 
-// One button per device, sending the best format the book has.
-const format = sendFormat(formats);
-const devices = format
+// One button per device. With one format it sends that; with several it
+// opens a menu of them, the best first.
+const ordered = sendFormats(formats);
+const devices = ordered.length > 0
   ? listDevices().map((d, i) => ({
       name: d.name,
-      format,
-      detail: formats.length > 1 ? `as ${format}` : "",
+      format: ordered[0],
+      choices: ordered.length > 1 ? ordered.map((name, j) => ({ name, best: j === 0 })) : [],
+      detail: ordered.length > 1 ? `${ordered.length} formats` : "",
       buttonClass: i === 0 ? "btn btn--primary" : "btn",
     }))
   : [];

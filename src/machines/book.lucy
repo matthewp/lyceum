@@ -1,11 +1,13 @@
-use './browser.js' { yes, no, stop, trueText, falseText, errorMessage, escapeKey, onBackdrop }
+use './browser.js' { yes, no, trueText, falseText, errorMessage, escapeKey, onBackdrop }
 use './book.js' {
   currentRating, hoveredStar, pickedRating, saveRating,
   isRead, nowIso, noDate, readClass, unreadClass, readLabel, markReadLabel, toggleRead,
   sendLabel, sendingLabel, sentLabel, idleSendClass, busySendClass, sentSendClass, sendBook,
   needsRediscovery, foundDevices, unreachableText,
   removeFileLabel,
-  hasDevices, firstDevice, firstSendFormat, firstSendDetail, firstSendClass, restDevices,
+  hasChoices, firstChoiceName, firstChoiceBest, restChoices, hasMenu, sendMenuKey, menuText, notBest, chosenFormat,
+  clickedOutside, convertMenuKey,
+  hasDevices, firstDevice, firstSendFormat, firstSendChoices, firstSendDetail, firstSendClass, restDevices,
   hasFiles, firstFileName, firstFileSize, firstFileHref, firstFileFilename, restFiles,
   canConvert, noFormats, convertedName, convertedSize, convertedHref, convertedFilename,
   hasFormats, firstFormat, restFormats, noOptions, pageClicks, convertBook, convertedFile,
@@ -92,19 +94,55 @@ machine readToggle {
   }
 }
 
-// "Send to" a device. If a CrossPoint device isn't at its saved address,
-// its parent asks which one found on the network it is, then has it send
-// again.
+// A format in the Send menu. The best one is marked.
+machine sendOption {
+  input name
+  input best
+
+  initial state ready {
+    @entry => assign(markHidden, notBest)
+    pick => send(parent, choose, self)
+  }
+
+  view {
+    <li><button type="button" class="menu__option" role="menuitem" on:click={pick}>{name}<span class="menu__mark" hidden={markHidden}>Best</span></button></li>
+  }
+}
+
+// "Send to" a device. A book with one format sends it; with several, the
+// button opens a menu of them and the one picked is sent. If a CrossPoint
+// device isn't at its saved address, its parent asks which one found on
+// the network it is, then has it send the same format again.
 machine sendButton {
   input bookId
   input device
   input format
+  input choices
   input detail
   input buttonClass
 
-  initial state ready {
+  initial state seeding {
+    => guard(hasChoices) => append(options, spawn(sendOption) {
+      name = firstChoiceName
+      best = firstChoiceBest
+    }) => assign(choices, restChoices) => seeding
+    => guard(hasMenu) => assign(menuKey, sendMenuKey) => assign(popup, menuText) => assign(expanded, falseText) => assign(listClass, menuClass) => assign(clicks, spawn(pageClicks)) => assign(keys, spawn(escapeKey)) => ready
+    => assign(caretHidden, yes) => assign(listClass, menuClass) => ready
+  }
+
+  state ready {
     @entry => assign(label, sendLabel) => assign(currentClass, idleSendClass) => assign(busy, no)
+    pick => guard(hasMenu) => open
     pick => assign(statusHidden, yes) => sending
+  }
+
+  state open {
+    @entry => assign(listClass, menuOpenClass) => assign(expanded, trueText)
+    @exit => assign(listClass, menuClass) => assign(expanded, falseText)
+    pick => ready
+    escape => ready
+    pageClick => guard(clickedOutside) => ready
+    choose => assign(format, chosenFormat) => assign(statusHidden, yes) => sending
   }
 
   state sending {
@@ -125,22 +163,25 @@ machine sendButton {
   state sent {
     @entry => assign(label, sentLabel) => assign(currentClass, sentSendClass) => assign(busy, no)
     delay(4s) => ready
+    pick => guard(hasMenu) => open
     pick => sending
   }
 
   state failed {
     @entry => assign(label, sendLabel) => assign(currentClass, idleSendClass) => assign(busy, no) => assign(statusHidden, no)
+    pick => guard(hasMenu) => assign(statusHidden, yes) => open
     pick => assign(statusHidden, yes) => sending
   }
 
   view {
-    <div class="send">
-      <button type="button" class={currentClass} disabled={busy} on:click={pick}>
+    <div class="send" data-menu={menuKey}>
+      <button type="button" class={currentClass} disabled={busy} aria-haspopup={popup} aria-expanded={expanded} on:click={pick}>
         <svg class="btn__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"></path></svg>
         <span class="btn__spinner"></span>
         <span>{label}</span>
-        <span class="btn__detail">{detail}</span>
+        <span class="btn__detail">{detail}<span class="send__caret" hidden={caretHidden}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span></span>
       </button>
+      <ul class={listClass} role="menu" hidden={caretHidden}>{options}</ul>
       <p class="status status--error" role="status" hidden={statusHidden}>{status}</p>
     </div>
   }
@@ -193,11 +234,11 @@ machine convertOption {
   input name
 
   initial state ready {
-    pick => action(stop) => send(parent, convert, self)
+    pick => send(parent, convert, self)
   }
 
   view {
-    <li><button type="button" class="convert__option" on:click={pick}>{name}</button></li>
+    <li><button type="button" class="menu__option" role="menuitem" on:click={pick}>{name}</button></li>
   }
 }
 
@@ -210,19 +251,19 @@ machine convertControl {
     => guard(hasFormats) => append(options, spawn(convertOption) {
       name = firstFormat
     }) => assign(formats, restFormats) => seeding
-    => assign(clicks, spawn(pageClicks)) => closed
+    => assign(menuKey, convertMenuKey) => assign(clicks, spawn(pageClicks)) => assign(keys, spawn(escapeKey)) => closed
   }
 
   state closed {
     @entry => assign(buttonClass, convertClass) => assign(listClass, menuClass) => assign(expanded, falseText) => assign(busy, no)
-    toggle => action(stop) => open
+    toggle => open
   }
 
   state open {
     @entry => assign(listClass, menuOpenClass) => assign(expanded, trueText)
-    toggle => action(stop) => closed
-    menuClick => action(stop)
-    pageClick => closed
+    toggle => closed
+    escape => closed
+    pageClick => guard(clickedOutside) => closed
     convert => assign(target) => converting
   }
 
@@ -242,17 +283,17 @@ machine convertControl {
   state failed {
     @entry => assign(buttonClass, convertFailedClass) => assign(busy, no)
     delay(3s) => closed
-    toggle => action(stop) => open
+    toggle => open
   }
 
   view {
-    <div class="convert" hidden={empty}>
+    <div class="convert" hidden={empty} data-menu={menuKey}>
       <button type="button" class={buttonClass} aria-haspopup="menu" aria-expanded={expanded} disabled={busy} on:click={toggle}>
         <svg class="btn__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h14l-3-3M20 15H6l3 3"></path></svg>
         <span class="btn__spinner"></span>
         <span class="convert__label">Convert to…</span>
       </button>
-      <ul class={listClass} role="menu" on:click={menuClick}>{options}</ul>
+      <ul class={listClass} role="menu">{options}</ul>
     </div>
   }
 }
@@ -271,6 +312,7 @@ machine bookActions {
       bookId = context.bookId
       device = firstDevice
       format = firstSendFormat
+      choices = firstSendChoices
       detail = firstSendDetail
       buttonClass = firstSendClass
     }) => assign(devices, restDevices) => seeding

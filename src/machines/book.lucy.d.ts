@@ -48,13 +48,40 @@ export interface ReadToggleMachine<TContext extends Record<ReadToggleContextKey,
 
 export function createReadToggle<TContext extends Record<ReadToggleContextKey, any> & ReadToggleInput = Record<ReadToggleContextKey, any> & ReadToggleInput, TEvent extends { type: ReadToggleEventName } = { type: ReadToggleEventName }>(options: CreateReadToggleOptions<TContext, TEvent>): ReadToggleMachine<TContext, TEvent>;
 
-export type SendButtonState = 'ready' | 'sending' | 'waiting' | 'sent' | 'failed';
-export type SendButtonEventName = 'pick' | 'resend' | 'cancelled';
-export type SendButtonContextKey = 'label' | 'currentClass' | 'busy' | 'statusHidden' | 'found' | 'status';
+export type SendOptionState = 'ready';
+export type SendOptionEventName = 'pick';
+export type SendOptionContextKey = 'markHidden';
+export interface SendOptionInput {
+  name: unknown;
+  best: unknown;
+}
+
+export interface CreateSendOptionOptions<TContext extends Record<SendOptionContextKey, any> & SendOptionInput, TEvent extends { type: SendOptionEventName }> {
+  context: TContext;
+  parent?: { send(event: { type: 'choose'; data?: unknown }): void };
+}
+
+export interface SendOptionMachine<TContext extends Record<SendOptionContextKey, any> & SendOptionInput, TEvent extends { type: SendOptionEventName }> {
+  state: SendOptionState;
+  context: TContext;
+  dom: DocumentFragment;
+  nodes: ChildNode[];
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: SendOptionMachine<TContext, TEvent>) => void): () => void;
+  start(): SendOptionMachine<TContext, TEvent>;
+  stop(): void;
+}
+
+export function createSendOption<TContext extends Record<SendOptionContextKey, any> & SendOptionInput = Record<SendOptionContextKey, any> & SendOptionInput, TEvent extends { type: SendOptionEventName } = { type: SendOptionEventName }>(options: CreateSendOptionOptions<TContext, TEvent>): SendOptionMachine<TContext, TEvent>;
+
+export type SendButtonState = 'seeding' | 'ready' | 'open' | 'sending' | 'waiting' | 'sent' | 'failed';
+export type SendButtonEventName = 'pick' | 'escape' | 'pageClick' | 'choose' | 'resend' | 'cancelled';
+export type SendButtonContextKey = 'options' | 'choices' | 'menuKey' | 'popup' | 'expanded' | 'listClass' | 'clicks' | 'keys' | 'caretHidden' | 'label' | 'currentClass' | 'busy' | 'statusHidden' | 'format' | 'found' | 'status';
 export interface SendButtonInput {
   bookId: unknown;
   device: unknown;
   format: unknown;
+  choices: unknown;
   detail: unknown;
   buttonClass: unknown;
 }
@@ -156,8 +183,8 @@ export interface ConvertOptionMachine<TContext extends Record<string, any> & Con
 export function createConvertOption<TContext extends Record<string, any> & ConvertOptionInput = Record<string, any> & ConvertOptionInput, TEvent extends { type: ConvertOptionEventName } = { type: ConvertOptionEventName }>(options: CreateConvertOptionOptions<TContext, TEvent>): ConvertOptionMachine<TContext, TEvent>;
 
 export type ConvertControlState = 'seeding' | 'closed' | 'open' | 'converting' | 'checking' | 'failed';
-export type ConvertControlEventName = 'toggle' | 'menuClick' | 'pageClick' | 'convert';
-export type ConvertControlContextKey = 'options' | 'formats' | 'clicks' | 'buttonClass' | 'listClass' | 'expanded' | 'busy' | 'target' | 'empty';
+export type ConvertControlEventName = 'toggle' | 'escape' | 'pageClick' | 'convert';
+export type ConvertControlContextKey = 'options' | 'formats' | 'menuKey' | 'clicks' | 'keys' | 'buttonClass' | 'listClass' | 'expanded' | 'busy' | 'target' | 'empty';
 export interface ConvertControlInput {
   bookId: unknown;
   formats: unknown;
@@ -214,6 +241,8 @@ export type RatingProps = Partial<Record<RatingContextKey, unknown>> & RatingInp
 export declare const Rating: (props: RatingProps) => unknown;
 export type ReadToggleProps = Partial<Record<ReadToggleContextKey, unknown>> & ReadToggleInput;
 export declare const ReadToggle: (props: ReadToggleProps) => unknown;
+export type SendOptionProps = Partial<Record<SendOptionContextKey, unknown>> & SendOptionInput;
+export declare const SendOption: (props: SendOptionProps) => unknown;
 export type SendButtonProps = Partial<Record<SendButtonContextKey, unknown>> & SendButtonInput;
 export declare const SendButton: (props: SendButtonProps) => unknown;
 export type FileRowProps = Partial<Record<FileRowContextKey, unknown>> & FileRowInput;
