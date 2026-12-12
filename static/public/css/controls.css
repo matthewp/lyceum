@@ -167,7 +167,7 @@ select.input {
 
 /* An on/off switch: the only round thing. */
 .switch { position: relative; display: inline-flex; flex: none; cursor: pointer; }
-.switch__input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.switch__input { position: absolute; z-index: 1; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
 .switch__track {
   position: relative;
   width: 58px;
@@ -226,7 +226,7 @@ select.input {
 .stars[data-shown="3"] .stars__star:nth-child(-n+3),
 .stars[data-shown="4"] .stars__star:nth-child(-n+4),
 .stars[data-shown="5"] .stars__star:nth-child(-n+5) { color: var(--accent); }
-.stars[data-preview="true"] .stars__star { transform: scale(1.08); }
+.stars[data-preview]:not([data-preview="false"]) .stars__star { transform: scale(1.08); }
 
 /* --- Messages --- */
 
@@ -308,3 +308,6 @@ select.input {
 
 .dialog__fields { display: grid; gap: var(--space-4); }
 .field__hint { text-transform: none; letter-spacing: 0; font-weight: var(--font-semibold); color: var(--ink-3); }
+@media (max-width: 700px) {
+  .dialog { box-shadow: 6px 6px 0 var(--ink); }
+}

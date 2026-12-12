@@ -31,12 +31,12 @@ if (Astro.request.method === "POST") {
 }
 ---
 <App title="Add a book - Lyceum" utility="add">
-  <PageHead title="Add a" accent="book" sub="Its title, authors and cover come from the file. You can send it to a device straight after." />
+  <PageHead title="Add a" accent="book" sub="It opens on its own page once it's in, ready to send to a device." />
   <div class="rows">
     <div class="row row--top">
       <div>
-        <h2 class="row__name">A file</h2>
-        <p class="row__desc">One book at a time, up to its file's size.</p>
+        <h2 class="row__name">From a file</h2>
+        <p class="row__desc">The title, authors and cover are read from the file. EPUB has the most to read.</p>
       </div>
       <div class="row__form">
         <UploadForm label="Add to the library" accept={ACCEPT} client:load />

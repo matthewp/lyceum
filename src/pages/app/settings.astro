@@ -58,10 +58,10 @@ const servers = [
         <div>
           <h2 class="row__name">
             {s.name}
-            <span class="switch">
+            <label class="switch">
               <input class="switch__input" type="checkbox" name="enabled" value="true" checked={s.settings.enabled} aria-label={`${s.name} on`}>
               <span class="switch__track"></span>
-            </span>
+            </label>
           </h2>
           <p class="row__desc">{s.desc}</p>
         </div>

@@ -51,10 +51,11 @@ a.row__name:hover { color: var(--interactive); }
 
 /* --- Upload (Add, Add a format) --- */
 
-.upload { display: grid; gap: var(--space-4); max-width: 34rem; }
+.upload { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); max-width: 34rem; }
 .upload__drop {
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   gap: var(--space-2);
   min-height: 160px;
