@@ -35,7 +35,7 @@ For production:
 AUTH_PASSWORD=your-secret \
   DATA_DIR=/var/lib/lyceum \
   BASE_URL=https://lyceum.yourdomain.com \
-  npm start
+  npm run build && npm start
 ```
 
 ### Importing from Calibre
@@ -69,7 +69,7 @@ podman run -d \
   ghcr.io/matthewp/lyceum:latest
 ```
 
-To build from source instead, the included `Containerfile` uses `node:24-slim`. Node 24 supports native TypeScript type stripping, so no build step is needed — the source runs directly with `--experimental-strip-types`.
+To build from source instead, the included `Containerfile` uses `node:24-slim`. It builds the web app with Astro (`npm run build`) and runs the result with `node dist/server/entry.mjs`.
 
 ```bash
 podman build -t lyceum .

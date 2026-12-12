@@ -1,5 +1,4 @@
-# Build stage: install all deps (incl. esbuild devDep) and produce the
-# client bundle into public/build/.
+# Build stage: install all deps and build the Astro server into dist/.
 FROM node:24-slim AS builder
 
 WORKDIR /app
@@ -8,11 +7,10 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY src/ src/
-COPY public/ public/
-COPY scripts/ scripts/
-COPY tsconfig.json ./
+COPY static/ static/
+COPY astro.config.mjs tsconfig.json ./
 
-RUN node scripts/build-client.ts
+RUN npm run build
 
 # Runtime stage: prod deps only + the build output copied from the builder.
 FROM node:24-slim
@@ -24,10 +22,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-co
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
+COPY --from=builder /app/dist/ dist/
+# The Calibre import script (npm run import) runs from source.
 COPY src/ src/
-COPY --from=builder /app/public/ public/
 COPY tsconfig.json ./
 
 EXPOSE 3000
 
-CMD ["node", "--experimental-strip-types", "src/main.ts"]
+CMD ["node", "dist/server/entry.mjs"]
