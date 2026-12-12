@@ -2,13 +2,31 @@ import { extname } from "node:path";
 import type Database from "better-sqlite3";
 import { openDatabase, bookDirPath, bookFilePath, coverFilePath, insertFts, deleteFts, getOrCreateAuthor, getOrCreateTag, getOrCreateSeries } from "./database.ts";
 import type { FileStore } from "./filestore.ts";
-import type { StorageBackend, BookSummary, BookDetail, CategoryItem, AddBookResult, ListOpts, ReadFilter } from "./types.ts";
+import type { StorageBackend, BookSummary, BookDetail, CategoryItem, AddBookResult, ListOpts, ReadFilter, CatalogQuery, CatalogSort } from "./types.ts";
 
 /** Returns a SQL fragment (prefixed with " AND ..." or "") to filter `b.read_at`. */
 function readFilterSql(filter?: ReadFilter): string {
   if (filter === "read") return " AND b.read_at IS NOT NULL";
   if (filter === "unread") return " AND b.read_at IS NULL";
   return "";
+}
+
+const NEWEST = "NULLIF(b.created_at, 'None') DESC NULLS LAST";
+const SORT_SQL: Record<CatalogSort, string> = {
+  newest: NEWEST,
+  oldest: "NULLIF(b.created_at, 'None') ASC NULLS LAST",
+  title: "b.title COLLATE NOCASE ASC",
+  author: "b.author_sort COLLATE NOCASE ASC, b.series_index ASC, b.title COLLATE NOCASE ASC",
+};
+
+/**
+ * Words typed in a search box as an FTS5 query: every word, each as a
+ * prefix, so punctuation can't make it a syntax error. Null if there are
+ * no words.
+ */
+export function ftsQuery(text: string): string | null {
+  const words = text.match(/[\p{L}\p{N}]+/gu);
+  return words ? words.map((w) => `"${w}"*`).join(" ") : null;
 }
 import { extractMetadata } from "../metadata-extract/index.ts";
 import { injectEpubMetadata } from "../epub-inject.ts";
@@ -215,6 +233,65 @@ export class LocalBackend implements StorageBackend {
     `).all(seriesId, limit, offset) as BookRow[];
 
     return { books: rows.map(row => this.rowToSummary(row)), total, seriesName };
+  }
+
+  async queryBooks(query: CatalogQuery) {
+    const where: string[] = [];
+    const args: unknown[] = [];
+    if (query.author) {
+      where.push("b.id IN (SELECT ba.book_id FROM book_authors ba JOIN authors a ON a.id = ba.author_id WHERE a.name = ?)");
+      args.push(query.author);
+    }
+    if (query.tag) {
+      where.push("b.id IN (SELECT bt.book_id FROM book_tags bt JOIN tags t ON t.id = bt.tag_id WHERE t.name = ?)");
+      args.push(query.tag);
+    }
+    if (query.seriesId != null) {
+      where.push("b.series_id = ?");
+      args.push(query.seriesId);
+    }
+    if (query.search != null) {
+      const match = ftsQuery(query.search);
+      if (!match) return { books: [], total: 0 };
+      where.push("b.id IN (SELECT rowid FROM books_fts WHERE books_fts MATCH ?)");
+      args.push(match);
+    }
+    if (query.ids) {
+      if (query.ids.length === 0) return { books: [], total: 0 };
+      where.push(`b.id IN (${query.ids.map(() => "?").join(",")})`);
+      args.push(...query.ids);
+    }
+    const sql = (where.length ? ` AND ${where.join(" AND ")}` : "") + readFilterSql(query.readFilter);
+    // A series reads in order.
+    const order = query.sort ? SORT_SQL[query.sort] : query.seriesId != null ? "b.series_index ASC, b.title ASC" : NEWEST;
+
+    const total = (this.db.prepare(`SELECT COUNT(*) as count FROM books b WHERE 1=1${sql}`).get(...args) as { count: number }).count;
+    const rows = this.db.prepare(`
+      SELECT b.*, s.name as series_name
+      FROM books b
+      LEFT JOIN series s ON b.series_id = s.id
+      WHERE 1=1${sql}
+      ORDER BY ${order}
+      LIMIT ? OFFSET ?
+    `).all(...args, query.limit ?? 50, query.offset ?? 0) as BookRow[];
+    return { books: rows.map(row => this.rowToSummary(row)), total };
+  }
+
+  async listSeriesInProgress(limit: number): Promise<CategoryItem[]> {
+    return this.db.prepare(`
+      SELECT s.id, s.name, SUM(b.read_at IS NULL) as count
+      FROM series s
+      JOIN books b ON b.series_id = s.id
+      GROUP BY s.id
+      HAVING SUM(b.read_at IS NOT NULL) > 0 AND SUM(b.read_at IS NULL) > 0
+      ORDER BY MAX(b.read_at) DESC
+      LIMIT ?
+    `).all(limit) as CategoryItem[];
+  }
+
+  async getFormatSizes(bookId: number): Promise<Record<string, number>> {
+    const rows = this.db.prepare("SELECT format, size FROM formats WHERE book_id = ?").all(bookId) as { format: string; size: number | null }[];
+    return Object.fromEntries(rows.map(r => [r.format, r.size ?? 0]));
   }
 
   // --- Write operations ---

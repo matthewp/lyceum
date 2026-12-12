@@ -3,6 +3,7 @@ export type CopyButtonEventName = 'copy';
 export type CopyButtonContextKey = 'label' | 'buttonClass';
 export interface CopyButtonInput {
   text: unknown;
+  look: unknown;
 }
 
 export interface CreateCopyButtonOptions<TContext extends Record<CopyButtonContextKey, any> & CopyButtonInput, TEvent extends { type: CopyButtonEventName }> {
@@ -24,7 +25,7 @@ export function createCopyButton<TContext extends Record<CopyButtonContextKey, a
 
 export type UploadFormState = 'ready' | 'sending';
 export type UploadFormEventName = 'submit';
-export type UploadFormContextKey = 'buttonClass' | 'busy';
+export type UploadFormContextKey = 'busy';
 export interface UploadFormInput {
   label: unknown;
   accept: unknown;

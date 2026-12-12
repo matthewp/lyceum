@@ -1,13 +1,21 @@
-use './browser.js' { yes, no, stop, trueText, falseText, errorMessage }
+use './browser.js' { yes, no, trueText, falseText, errorMessage, escapeKey, onBackdrop }
 use './book.js' {
   currentRating, hoveredStar, pickedRating, saveRating,
   isRead, nowIso, noDate, readClass, unreadClass, readLabel, markReadLabel, toggleRead,
-  hasFormats, firstFormat, restFormats, hasDevices, firstDevice, restDevices, canConvert, noFormats,
-  escapeKey, onBackdrop, openModal, closeModal, badgeName, downloadLink, linkHref, linkName,
-  sendBook, needsRediscovery, foundDevices, rediscoverText, sendingText, sentText,
-  pendingClass, successClass, errorClass, removeText, removingText, removeFormat,
-  hasFound, firstIp, firstPort, firstAddress, restFound, hasAddresses, firstAddressMachine, updateAddress,
-  pageClicks, convertBook, targetName, wrapClass, loadingClass, failedClass, dropdownClass, dropdownOpenClass, noOptions
+  sendLabel, sendingLabel, sentLabel, idleSendClass, busySendClass, sentSendClass, sendBook,
+  needsRediscovery, foundDevices, unreachableText,
+  removeFileLabel,
+  hasChoices, firstChoiceName, firstChoiceBest, restChoices, hasMenu, sendMenuKey, menuText, notBest, chosenFormat,
+  clickedOutside, convertMenuKey,
+  hasDevices, firstDevice, firstSendFormat, firstSendChoices, firstSendDetail, firstSendClass, restDevices,
+  hasFiles, firstFileName, firstFileSize, firstFileHref, firstFileFilename, restFiles,
+  canConvert, noFormats, convertedName, convertedSize, convertedHref, convertedFilename,
+  hasFormats, firstFormat, restFormats, noOptions, pageClicks, convertBook, convertedFile,
+  convertClass, convertingClass, convertFailedClass, menuClass, menuOpenClass,
+  openRemove, closeRemove, openRediscover, closeRediscover,
+  fileName, removeText, removingText, removeFormat,
+  senderName, senderFound, rediscoverText,
+  hasFound, firstIp, firstPort, firstAddress, restFound, hasAddresses, firstAddressMachine, updateAddress
 }
 
 // Stars, 1 to 5. Clicking the current rating clears it. The CSS fills
@@ -32,12 +40,12 @@ machine rating {
   }
 
   view {
-    <div class="rating-form" data-shown={shown} data-preview={preview}>
-      <button type="button" class="rating-form__star" data-value="1" aria-label="1 star" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
-      <button type="button" class="rating-form__star" data-value="2" aria-label="2 star" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
-      <button type="button" class="rating-form__star" data-value="3" aria-label="3 star" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
-      <button type="button" class="rating-form__star" data-value="4" aria-label="4 star" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
-      <button type="button" class="rating-form__star" data-value="5" aria-label="5 star" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
+    <div class="stars" data-shown={shown} data-preview={preview}>
+      <button type="button" class="stars__star" data-value="1" aria-label="1 star" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
+      <button type="button" class="stars__star" data-value="2" aria-label="2 stars" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
+      <button type="button" class="stars__star" data-value="3" aria-label="3 stars" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
+      <button type="button" class="stars__star" data-value="4" aria-label="4 stars" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
+      <button type="button" class="stars__star" data-value="5" aria-label="5 stars" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
     </div>
   }
 }
@@ -79,41 +87,130 @@ machine readToggle {
   }
 
   view {
-    <div class="detail-read-status">
-      <button type="button" class={buttonClass} on:click={toggle}>
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    <button type="button" class={buttonClass} on:click={toggle}>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>
+      <span>{label}</span>
+    </button>
+  }
+}
+
+// A format in the Send menu. The best one is marked.
+machine sendOption {
+  input name
+  input best
+
+  initial state ready {
+    @entry => assign(markHidden, notBest)
+    pick => send(parent, choose, self)
+  }
+
+  view {
+    <li><button type="button" class="menu__option" role="menuitem" on:click={pick}>{name}<span class="menu__mark" hidden={markHidden}>Best</span></button></li>
+  }
+}
+
+// "Send to" a device. A book with one format sends it; with several, the
+// button opens a menu of them and the one picked is sent. If a CrossPoint
+// device isn't at its saved address, its parent asks which one found on
+// the network it is, then has it send the same format again.
+machine sendButton {
+  input bookId
+  input device
+  input format
+  input choices
+  input detail
+  input buttonClass
+
+  initial state seeding {
+    => guard(hasChoices) => append(options, spawn(sendOption) {
+      name = firstChoiceName
+      best = firstChoiceBest
+    }) => assign(choices, restChoices) => seeding
+    => guard(hasMenu) => assign(menuKey, sendMenuKey) => assign(popup, menuText) => assign(expanded, falseText) => assign(listClass, menuClass) => assign(clicks, spawn(pageClicks)) => assign(keys, spawn(escapeKey)) => ready
+    => assign(caretHidden, yes) => assign(listClass, menuClass) => ready
+  }
+
+  state ready {
+    @entry => assign(label, sendLabel) => assign(currentClass, idleSendClass) => assign(busy, no)
+    pick => guard(hasMenu) => open
+    pick => assign(statusHidden, yes) => sending
+  }
+
+  state open {
+    @entry => assign(listClass, menuOpenClass) => assign(expanded, trueText)
+    @exit => assign(listClass, menuClass) => assign(expanded, falseText)
+    pick => ready
+    escape => ready
+    pageClick => guard(clickedOutside) => ready
+    choose => assign(format, chosenFormat) => assign(statusHidden, yes) => sending
+  }
+
+  state sending {
+    @entry => assign(label, sendingLabel) => assign(currentClass, busySendClass) => assign(busy, yes)
+    invoke(sendBook) {
+      done => guard(needsRediscovery) => assign(found, foundDevices) => waiting
+      done => sent
+      error => assign(status, errorMessage) => failed
+    }
+  }
+
+  state waiting {
+    @entry => send(parent, rediscover, self)
+    resend => sending
+    cancelled => assign(status, unreachableText) => failed
+  }
+
+  state sent {
+    @entry => assign(label, sentLabel) => assign(currentClass, sentSendClass) => assign(busy, no)
+    delay(4s) => ready
+    pick => guard(hasMenu) => open
+    pick => sending
+  }
+
+  state failed {
+    @entry => assign(label, sendLabel) => assign(currentClass, idleSendClass) => assign(busy, no) => assign(statusHidden, no)
+    pick => guard(hasMenu) => assign(statusHidden, yes) => open
+    pick => assign(statusHidden, yes) => sending
+  }
+
+  view {
+    <div class="send" data-menu={menuKey}>
+      <button type="button" class={currentClass} disabled={busy} aria-haspopup={popup} aria-expanded={expanded} on:click={pick}>
+        <svg class="btn__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"></path></svg>
+        <span class="btn__spinner"></span>
         <span>{label}</span>
+        <span class="btn__detail">{detail}<span class="send__caret" hidden={caretHidden}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span></span>
       </button>
+      <ul class={listClass} role="menu" hidden={caretHidden}>{options}</ul>
+      <p class="status status--error" role="status" hidden={statusHidden}>{status}</p>
     </div>
   }
 }
 
-// One of the book's formats. Clicking it opens the format dialog.
-machine formatBadge {
+// One of the book's files: download it, or remove it (its parent asks
+// first).
+machine fileRow {
   input name
+  input size
+  input href
+  input filename
 
   initial state ready {
-    pick => send(parent, open, self)
+    @entry => assign(removeLabel, removeFileLabel)
+    remove => send(parent, askRemove, self)
   }
 
   view {
-    <button class="format-badge format-badge--button" data-format={name} on:click={pick}>{name}</button>
-  }
-}
-
-// "Send to" one of the devices, in the format dialog.
-machine deviceButton {
-  input name
-
-  initial state ready {
-    pick => send(parent, sendTo, context.name)
-  }
-
-  view {
-    <button class="fmt-action-list__btn" on:click={pick}>
-      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
-      Send to {name}
-    </button>
+    <div class="file">
+      <a class="btn btn--secondary file__download" href={href} download={filename}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path></svg>
+        {name}
+        <span class="btn__detail">{size}</span>
+      </a>
+      <button type="button" class="btn btn--icon btn--danger file__remove" aria-label={removeLabel} title={removeLabel} on:click={remove}>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>
+      </button>
+    </div>
   }
 }
 
@@ -128,7 +225,7 @@ machine addressButton {
   }
 
   view {
-    <button type="button" class="device-select-list__btn" on:click={pick}>{address}</button>
+    <button type="button" class="btn btn--secondary choices__item" on:click={pick}>{address}</button>
   }
 }
 
@@ -137,15 +234,15 @@ machine convertOption {
   input name
 
   initial state ready {
-    pick => action(stop) => send(parent, convert, self)
+    pick => send(parent, convert, self)
   }
 
   view {
-    <li><button class="convert-wrap__option" data-fmt={name} on:click={pick}>{name}</button></li>
+    <li><button type="button" class="menu__option" role="menuitem" on:click={pick}>{name}</button></li>
   }
 }
 
-// The Convert button and its menu. Tells its parent each format it adds.
+// Convert to…, and its menu. Tells its parent each file it makes.
 machine convertControl {
   input bookId
   input formats
@@ -154,26 +251,26 @@ machine convertControl {
     => guard(hasFormats) => append(options, spawn(convertOption) {
       name = firstFormat
     }) => assign(formats, restFormats) => seeding
-    => assign(clicks, spawn(pageClicks)) => closed
+    => assign(menuKey, convertMenuKey) => assign(clicks, spawn(pageClicks)) => assign(keys, spawn(escapeKey)) => closed
   }
 
   state closed {
-    @entry => assign(buttonClass, wrapClass) => assign(menuClass, dropdownClass) => assign(expanded, falseText) => assign(busy, no)
-    toggle => action(stop) => open
+    @entry => assign(buttonClass, convertClass) => assign(listClass, menuClass) => assign(expanded, falseText) => assign(busy, no)
+    toggle => open
   }
 
   state open {
-    @entry => assign(menuClass, dropdownOpenClass) => assign(expanded, trueText)
-    toggle => action(stop) => closed
-    menuClick => action(stop)
-    pageClick => closed
+    @entry => assign(listClass, menuOpenClass) => assign(expanded, trueText)
+    toggle => closed
+    escape => closed
+    pageClick => guard(clickedOutside) => closed
     convert => assign(target) => converting
   }
 
   state converting {
-    @entry => assign(buttonClass, loadingClass) => assign(menuClass, dropdownClass) => assign(expanded, falseText) => assign(busy, yes)
+    @entry => assign(buttonClass, convertingClass) => assign(listClass, menuClass) => assign(expanded, falseText) => assign(busy, yes)
     invoke(convertBook) {
-      done => send(parent, converted, targetName) => remove(options, context.target) => checking
+      done => send(parent, converted, convertedFile) => remove(options, context.target) => checking
       error => failed
     }
   }
@@ -184,168 +281,153 @@ machine convertControl {
   }
 
   state failed {
-    @entry => assign(buttonClass, failedClass) => assign(busy, no)
+    @entry => assign(buttonClass, convertFailedClass) => assign(busy, no)
     delay(3s) => closed
-    toggle => action(stop) => open
+    toggle => open
   }
 
   view {
-    <div class="convert-wrap" id="convert-wrap" hidden={empty}>
-      <button class={buttonClass} id="convert-btn" aria-expanded={expanded} disabled={busy} on:click={toggle}>
-        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
-        <span class="convert-wrap__label">Convert</span>
-        <span class="convert-wrap__spinner"></span>
-        <svg class="convert-wrap__chevron" xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+    <div class="convert" hidden={empty} data-menu={menuKey}>
+      <button type="button" class={buttonClass} aria-haspopup="menu" aria-expanded={expanded} disabled={busy} on:click={toggle}>
+        <svg class="btn__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h14l-3-3M20 15H6l3 3"></path></svg>
+        <span class="btn__spinner"></span>
+        <span class="convert__label">Convert to…</span>
       </button>
-      <ul class={menuClass} id="convert-dropdown" role="menu" on:click={menuClick}>{options}</ul>
+      <ul class={listClass} role="menu">{options}</ul>
     </div>
   }
 }
 
-// The book's formats, and the dialog for one: download it, send it to a
-// device (finding a CrossPoint device again if its address changed), or
-// remove it.
-machine bookFormats {
+// The book's "Get it" column: a button per device to send it to, a button
+// per file to download (or remove), Convert, and Add a format.
+machine bookActions {
   input bookId
-  input formats
   input devices
+  input files
   input convertable
+  input addFormatHref
 
   initial state seeding {
-    => guard(hasFormats) => append(badges, spawn(formatBadge) {
-      name = firstFormat
-    }) => assign(formats, restFormats) => seeding
-    => guard(hasDevices) => append(deviceButtons, spawn(deviceButton) {
-      name = firstDevice
+    => guard(hasDevices) => append(senders, spawn(sendButton) {
+      bookId = context.bookId
+      device = firstDevice
+      format = firstSendFormat
+      choices = firstSendChoices
+      detail = firstSendDetail
+      buttonClass = firstSendClass
     }) => assign(devices, restDevices) => seeding
+    => guard(hasFiles) => append(fileRows, spawn(fileRow) {
+      name = firstFileName
+      size = firstFileSize
+      href = firstFileHref
+      filename = firstFileFilename
+    }) => assign(files, restFiles) => seeding
     => guard(canConvert) => append(converters, spawn(convertControl) {
       bookId = context.bookId
       formats = context.convertable
     }) => assign(convertable, noFormats) => seeding
-    => assign(keys, spawn(escapeKey)) => assign(removeLabel, removeText) => closed
+    => assign(keys, spawn(escapeKey)) => assign(removeLabel, removeText) => ready
   }
 
-  state closed {
-    open => assign(current) => assign(format, badgeName) => assign(statusHidden, yes) => assign(downloadHref, noDate) => modal
-    converted => append(badges, spawn(formatBadge) {
-      name = event.data
+  state ready {
+    askRemove => assign(target) => assign(targetName, fileName) => confirmingRemove
+    rediscover => assign(sender) => assign(device, senderName) => assign(found, senderFound) => assign(rediscoverMessage, rediscoverText) => seedingAddresses
+    converted => append(fileRows, spawn(fileRow) {
+      name = convertedName
+      size = convertedSize
+      href = convertedHref
+      filename = convertedFilename
     })
   }
 
-  state modal {
-    @entry => action(openModal)
-    @exit => action(closeModal)
-    close => closed
-    escape => closed
-    backdrop => guard(onBackdrop) => closed
+  state confirmingRemove {
+    @entry => assign(removeErrorHidden, yes) => action(openRemove)
+    @exit => action(closeRemove)
+    cancel => ready
+    escape => ready
+    backdrop => guard(onBackdrop) => ready
+    confirm => removing
+  }
 
-    invoke(downloadLink) {
-      done => assign(downloadHref, linkHref) => assign(downloadName, linkName)
-    }
-
-    machine step {
-      initial state resetting {
-        => guard(hasAddresses) => assign(victim, firstAddressMachine) => remove(addresses, context.victim) => resetting
-        => actions
-      }
-
-      state actions {
-        @entry => assign(actionsHidden, no) => assign(confirmHidden, yes) => assign(rediscoverHidden, yes) => assign(closeHidden, no)
-        sendTo => assign(device) => sending
-        askRemove => confirming
-      }
-
-      state sending {
-        @entry => assign(status, sendingText) => assign(statusClass, pendingClass) => assign(statusHidden, no)
-        invoke(sendBook) {
-          done => guard(needsRediscovery) => assign(found, foundDevices) => assign(rediscoverMessage, rediscoverText) => assign(statusHidden, yes) => seedingAddresses
-          done => assign(status, sentText) => assign(statusClass, successClass) => actions
-          error => assign(status, errorMessage) => assign(statusClass, errorClass) => actions
-        }
-      }
-
-      state seedingAddresses {
-        => guard(hasFound) => append(addresses, spawn(addressButton) {
-          ip = firstIp
-          port = firstPort
-          address = firstAddress
-        }) => assign(found, restFound) => seedingAddresses
-        => rediscovering
-      }
-
-      state rediscovering {
-        @entry => assign(actionsHidden, yes) => assign(rediscoverHidden, no) => assign(rediscoverErrorHidden, yes)
-        pickAddress => assign(picked) => updatingAddress
-      }
-
-      state updatingAddress {
-        invoke(updateAddress) {
-          done => clearing
-          error => assign(rediscoverError, errorMessage) => assign(rediscoverErrorHidden, no) => rediscovering
-        }
-      }
-
-      state clearing {
-        => guard(hasAddresses) => assign(victim, firstAddressMachine) => remove(addresses, context.victim) => clearing
-        => assign(actionsHidden, no) => assign(rediscoverHidden, yes) => sending
-      }
-
-      state confirming {
-        @entry => assign(actionsHidden, yes) => assign(confirmHidden, no) => assign(closeHidden, yes)
-        cancel => actions
-        confirm => removing
-      }
-
-      state removing {
-        @entry => assign(removeLabel, removingText) => assign(removing, yes)
-        @exit => assign(removeLabel, removeText) => assign(removing, no)
-        invoke(removeFormat) {
-          done => remove(badges, context.current) => closed
-          error => assign(status, errorMessage) => assign(statusClass, errorClass) => assign(statusHidden, no) => actions
-        }
-      }
+  state removing {
+    @entry => assign(removeLabel, removingText) => assign(removing, yes)
+    @exit => assign(removeLabel, removeText) => assign(removing, no)
+    invoke(removeFormat) {
+      done => remove(fileRows, context.target) => action(closeRemove) => ready
+      error => assign(removeError, errorMessage) => assign(removeErrorHidden, no) => confirmingRemove
     }
   }
 
+  state seedingAddresses {
+    => guard(hasFound) => append(addresses, spawn(addressButton) {
+      ip = firstIp
+      port = firstPort
+      address = firstAddress
+    }) => assign(found, restFound) => seedingAddresses
+    => rediscovering
+  }
+
+  state rediscovering {
+    @entry => assign(rediscoverErrorHidden, yes) => action(openRediscover)
+    pickAddress => assign(picked) => updatingAddress
+    cancel => send(sender, cancelled) => clearing
+    escape => send(sender, cancelled) => clearing
+    backdrop => guard(onBackdrop) => send(sender, cancelled) => clearing
+  }
+
+  state updatingAddress {
+    invoke(updateAddress) {
+      done => send(sender, resend) => clearing
+      error => assign(rediscoverError, errorMessage) => assign(rediscoverErrorHidden, no) => rediscovering
+    }
+  }
+
+  state clearing {
+    => guard(hasAddresses) => assign(victim, firstAddressMachine) => remove(addresses, context.victim) => clearing
+    => action(closeRediscover) => ready
+  }
+
   view {
-    <div class="detail-layout__formats" id="book-formats">{badges}</div>
-    {converters}
-    <div class="modal-backdrop" id="format-modal" popover="manual" on:click={backdrop}>
-      <div class="modal" role="dialog" aria-labelledby="format-modal-title">
-        <div class="modal__header">
-          <h2 class="modal__title" id="format-modal-title">{format}</h2>
-          <button class="modal__close" aria-label="Close" on:click={close}>×</button>
+    <div class="get">
+      {senders}
+      <div class="get__pair">{fileRows}</div>
+      <div class="get__pair">
+        {converters}
+        <a class="btn btn--small" href={addFormatHref}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V9M7 13l5-5 5 5M5 4h14"></path></svg>
+          Add a format
+        </a>
+      </div>
+    </div>
+
+    <div class="dialog-backdrop" id="remove-format-dialog" popover="manual" on:click={backdrop}>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="remove-format-title">
+        <div class="dialog__head">
+          <h2 class="dialog__title" id="remove-format-title">Remove <em>{targetName}</em>?</h2>
         </div>
-        <div class="modal__body">
-          <div id="fmt-step-actions" hidden={actionsHidden}>
-            <div class="fmt-action-list">
-              <a class="fmt-action-list__btn" id="fmt-download" href={downloadHref} download={downloadName}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-                Download
-              </a>
-              {deviceButtons}
-              <button class="fmt-action-list__btn fmt-action-list__btn--danger" on:click={askRemove}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                Remove format
-              </button>
-            </div>
-            <p class={statusClass} hidden={statusHidden}>{status}</p>
-          </div>
-          <div id="fmt-step-confirm" hidden={confirmHidden}>
-            <p>Are you sure you want to remove <strong>{format}</strong> from this book? This cannot be undone.</p>
-            <div class="fmt-confirm-buttons">
-              <button class="btn btn--ghost" on:click={cancel}>Cancel</button>
-              <button class="btn btn--danger" disabled={removing} on:click={confirm}>{removeLabel}</button>
-            </div>
-          </div>
-          <div id="fmt-step-rediscover" hidden={rediscoverHidden}>
-            <p class="rediscover-message">{rediscoverMessage}</p>
-            <div class="device-select-list">{addresses}</div>
-            <p class="modal__error" hidden={rediscoverErrorHidden}>{rediscoverError}</p>
-          </div>
+        <div class="dialog__body">
+          <p>The {targetName} file goes from this book for good. Its other files stay.</p>
+          <p class="status status--error" hidden={removeErrorHidden}>{removeError}</p>
         </div>
-        <div class="modal__footer">
-          <button class="btn btn--ghost" hidden={closeHidden} on:click={close}>Close</button>
+        <div class="dialog__foot">
+          <button type="button" class="btn" on:click={cancel}>Cancel</button>
+          <button type="button" class="btn btn--danger" disabled={removing} on:click={confirm}>{removeLabel}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="dialog-backdrop" id="rediscover-dialog" popover="manual" on:click={backdrop}>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rediscover-title">
+        <div class="dialog__head">
+          <h2 class="dialog__title" id="rediscover-title">Find <em>{device}</em></h2>
+        </div>
+        <div class="dialog__body">
+          <p>{rediscoverMessage}</p>
+          <div class="choices">{addresses}</div>
+          <p class="status status--error" hidden={rediscoverErrorHidden}>{rediscoverError}</p>
+        </div>
+        <div class="dialog__foot">
+          <button type="button" class="btn" on:click={cancel}>Cancel</button>
         </div>
       </div>
     </div>

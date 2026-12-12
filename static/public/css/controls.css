@@ -1,0 +1,312 @@
+/* --- Buttons --- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control);
+  padding: 0 var(--space-5);
+  border: var(--line-control) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--font-extrabold) var(--type-body) / 1 var(--font-sans);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--duration-150);
+}
+.btn:hover { background: color-mix(in srgb, currentColor 12%, var(--paper)); }
+.btn:disabled { cursor: default; opacity: 0.6; }
+.btn svg { flex: none; }
+
+.btn--primary { background: var(--accent); color: var(--on-accent); }
+.btn--primary:hover { background: color-mix(in srgb, var(--accent) 85%, var(--ink)); }
+.btn--secondary { border-color: var(--interactive); color: var(--interactive); }
+.btn--done { border-color: var(--success); color: var(--success); }
+.btn--danger { border-color: var(--danger); color: var(--danger); }
+
+.btn--small {
+  height: var(--control-sm);
+  padding: 0 var(--space-3);
+  gap: var(--space-1-5);
+  font-size: var(--type-label);
+}
+.btn--icon { width: var(--control); padding: 0; }
+.btn--small.btn--icon { width: var(--control-sm); }
+.btn--wide { width: 100%; }
+.btn--start { justify-content: flex-start; }
+
+/* The small grey detail at a button's far end: a file size, a format. */
+.btn__detail {
+  margin-left: auto;
+  font: var(--font-semibold) var(--type-small) / 1 var(--font-mono);
+  opacity: 0.75;
+}
+
+/* A spinner that takes a busy button's icon place. */
+.btn__spinner {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border: var(--line-control) solid currentColor;
+  border-right-color: transparent;
+  border-radius: var(--radius-full);
+  animation: spin 0.7s linear infinite;
+}
+.btn--busy .btn__spinner { display: block; }
+.btn--busy .btn__icon { display: none; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* --- Segmented choice (Covers / Table, Newest / Title / Author) --- */
+
+.seg {
+  display: inline-flex;
+  flex: none;
+  border: var(--line-control) solid var(--ink);
+}
+.seg__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: 42px;
+  padding: 0 var(--space-4);
+  border-right: var(--line-control) solid var(--ink);
+  font: var(--font-extrabold) 0.875rem / 1 var(--font-sans);
+  white-space: nowrap;
+}
+.seg__option:last-child { border-right: 0; }
+.seg__option:hover { background: var(--paper-2); }
+.seg__option--on,
+.seg__option--on:hover { background: var(--ink); color: var(--paper); }
+
+/* --- Tags, chips, labels --- */
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1-5);
+  height: 30px;
+  padding: 0 var(--space-2-5);
+  border: var(--line-control) solid currentColor;
+  font: var(--font-extrabold) 0.6875rem / 1 var(--font-sans);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+a.tag:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
+.tag--link { color: var(--interactive); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-sm);
+  padding: 0 var(--space-3);
+  background: var(--ink);
+  color: var(--paper);
+  font: var(--font-extrabold) var(--type-label) / 1 var(--font-sans);
+  white-space: nowrap;
+}
+.chip:hover { background: color-mix(in srgb, var(--ink) 85%, var(--paper)); }
+
+.label {
+  font: var(--font-extrabold) var(--type-small) / 1 var(--font-sans);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+kbd {
+  flex: none;
+  padding: 3px 5px;
+  border: var(--border-2) solid currentColor;
+  font: var(--font-bold) 0.6875rem / 1 var(--font-mono);
+}
+
+/* --- Form fields --- */
+
+.field {
+  display: grid;
+  gap: var(--space-2);
+}
+.input {
+  width: 100%;
+  height: var(--control);
+  padding: 0 var(--space-3-5);
+  border: var(--line-control) solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--font-semibold) var(--type-body) / 1 var(--font-sans);
+  appearance: none;
+}
+.input::placeholder { color: var(--ink-3); }
+.input:focus { outline: none; border-color: var(--interactive); }
+.input--mono { font: var(--font-semibold) var(--type-label) / 1 var(--font-mono); }
+select.input {
+  padding-right: var(--space-10);
+  background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='3' stroke-linecap='square'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") right 14px center no-repeat;
+}
+
+/* A read-only value with a copy button. */
+.copyable {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control);
+  padding: 0 var(--space-1-5) 0 var(--space-3-5);
+  border: var(--line-control) solid var(--ink);
+  font: var(--font-semibold) var(--type-label) / 1 var(--font-mono);
+  min-width: 0;
+}
+.copyable__text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* An on/off switch: the only round thing. */
+.switch { position: relative; display: inline-flex; flex: none; cursor: pointer; }
+.switch__input { position: absolute; z-index: 1; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.switch__track {
+  position: relative;
+  width: 58px;
+  height: 32px;
+  border: var(--line-control) solid var(--ink);
+  border-radius: var(--radius-full);
+  background: var(--paper);
+  transition: background-color var(--duration-150);
+}
+.switch__track::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  transition: left var(--duration-150);
+}
+.switch__input:checked + .switch__track { background: var(--success); }
+.switch__input:checked + .switch__track::after { left: 29px; }
+.switch__input:focus-visible + .switch__track { outline: var(--line-control) solid var(--interactive); outline-offset: 2px; }
+
+/* --- Progress --- */
+
+.progress {
+  display: block;
+  height: 14px;
+  border: var(--line-control) solid var(--ink);
+  background: var(--paper);
+  overflow: hidden;
+}
+.progress__fill {
+  display: block;
+  height: 100%;
+  background: var(--highlight);
+  border-right: var(--line-control) solid var(--ink);
+}
+
+/* --- Rating stars (the rating machine sets data-shown) --- */
+
+.stars { display: flex; gap: 2px; }
+.stars__star {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-size: 1.625rem;
+  line-height: 1;
+  color: var(--ink-3);
+}
+.stars__star::before { content: "★"; }
+.stars[data-shown="1"] .stars__star:nth-child(-n+1),
+.stars[data-shown="2"] .stars__star:nth-child(-n+2),
+.stars[data-shown="3"] .stars__star:nth-child(-n+3),
+.stars[data-shown="4"] .stars__star:nth-child(-n+4),
+.stars[data-shown="5"] .stars__star:nth-child(-n+5) { color: var(--accent); }
+.stars[data-preview]:not([data-preview="false"]) .stars__star { transform: scale(1.08); }
+
+/* --- Messages --- */
+
+.note {
+  padding: var(--space-3) var(--space-4);
+  border: var(--line-control) solid currentColor;
+  font: var(--font-bold) var(--type-body) / 1.4 var(--font-sans);
+}
+.note--success { color: var(--success); }
+.note--error { color: var(--danger); }
+
+.status {
+  font: var(--font-bold) var(--type-label) / 1.4 var(--font-sans);
+  color: var(--ink-2);
+}
+.status--success { color: var(--success); }
+.status--error { color: var(--danger); }
+
+/* --- Dialogs: a popover backdrop with the dialog in it --- */
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: var(--gutter);
+  border: 0;
+  background: color-mix(in srgb, #0a0908 70%, transparent);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity var(--duration-200);
+}
+.dialog-backdrop:popover-open { display: flex; }
+.dialog-backdrop--open { opacity: 1; }
+
+.dialog {
+  width: min(32rem, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  background: var(--paper);
+  color: var(--ink);
+  border: var(--line-rule) solid var(--ink);
+  box-shadow: 10px 10px 0 var(--ink);
+}
+.dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-bottom: var(--line-rule) solid var(--ink);
+}
+.dialog__title {
+  font: var(--font-extrabold) var(--type-row) / 1.1 var(--font-serif);
+  letter-spacing: -0.02em;
+}
+.dialog__title em { font-style: italic; font-weight: var(--font-bold); color: var(--accent); }
+.dialog__body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  font-size: var(--type-body);
+}
+.dialog__foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+  padding: 0 var(--space-6) var(--space-6);
+}
+
+/* A list of choices in a dialog: addresses found on the network. */
+.choices { display: grid; gap: var(--space-2-5); }
+.choices__item { font-family: var(--font-mono); justify-content: flex-start; }
+
+.dialog__fields { display: grid; gap: var(--space-4); }
+.field__hint { text-transform: none; letter-spacing: 0; font-weight: var(--font-semibold); color: var(--ink-3); }
+@media (max-width: 700px) {
+  .dialog { box-shadow: 6px 6px 0 var(--ink); }
+}

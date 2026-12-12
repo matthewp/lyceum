@@ -117,3 +117,12 @@ export function putProgress(username: string, document: string, progress: string
   upsertProgressStmt.run(document, username, progress, percentage, device, deviceId, timestamp, bookId);
   return timestamp;
 }
+
+const recentProgressStmt = stateDb.prepare(
+  "SELECT document, progress, percentage, device, device_id, timestamp, book_id FROM kosync_progress WHERE username = ? ORDER BY timestamp DESC LIMIT ?"
+);
+
+/** A user's progress records, the most recently synced first. */
+export function listRecentProgress(username: string, limit: number): ProgressRecord[] {
+  return recentProgressStmt.all(username, limit) as ProgressRecord[];
+}

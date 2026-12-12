@@ -22,7 +22,7 @@ const mcpUrl = `${baseUrl}/mcp`;
         <p class="landing-card__sub">Point any MCP-compatible assistant to your library.</p>
         <div class="landing-card__url-wrap">
           <pre class="landing-card__url"><code>{mcpUrl}</code></pre>
-          <CopyButton text={mcpUrl} client:load />
+          <CopyButton text={mcpUrl} look="landing" client:load />
         </div>
         <ul class="landing__features">
           <li>Browse &amp; search your collection</li>

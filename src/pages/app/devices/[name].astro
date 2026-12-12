@@ -1,34 +1,41 @@
 ---
+// A device's page: where it's reached, and its bookmarklet.
 import App from "../../../layouts/App.astro";
+import PageHead from "../../../components/PageHead.astro";
+import Icon from "../../../components/Icon.astro";
 import { getDevice } from "../../../devices/index.ts";
 import { baseUrl } from "../../../lib/context.ts";
+import { deviceSummary } from "../../../lib/device-summary.ts";
 
 const name = Astro.params.name ?? "";
 const device = getDevice(name);
 if (!device) return new Response("Device not found", { status: 404 });
 
-const typeLabel = device.type.charAt(0).toUpperCase() + device.type.slice(1);
-const ip = device.type === "crosspoint" && device.credentials?.ip ? device.credentials.ip : null;
-const port = ip ? (device.credentials!.port ?? "81") : null;
+const summary = deviceSummary(device);
 // A javascript: link to drag to the bookmarks bar.
 const bookmarklet = `javascript:location.href='${baseUrl}/app/bookmarklet?device=${encodeURIComponent(name)}&url='+encodeURIComponent(location.href)`;
 ---
-<App title={`${name} - Lyceum`} nav="devices" pageClass="cover-wall-page">
-  <div class="container">
-    <div class="page-header">
-      <div class="page-header__left">
-        <a href="/app/devices" class="back-link">← Devices</a>
-        <h1 class="page-header__title">{name} <span class="device-type-badge">{typeLabel}</span></h1>
+<App title={`${name} - Lyceum`} tab="devices">
+  <PageHead title={name} sub={summary.kind}>
+    <a class="btn" href="/app/devices"><Icon name="back" size={18} />All devices</a>
+  </PageHead>
+  <div class="rows">
+    <div class="row">
+      <div>
+        <h2 class="row__name">Reached at</h2>
+        <p class="row__desc">{device.type === "crosspoint" ? "Its address on the network. If it changes, sending finds it again." : "The account books are sent through."}</p>
+      </div>
+      <div class="row__middle"><span class="row__detail">{summary.detail || "—"}</span></div>
+    </div>
+    <div class="row">
+      <div>
+        <h2 class="row__name">Bookmarklet</h2>
+        <p class="row__desc">Drag the button to your bookmarks bar. Click it on any article to send the article to {name} as an EPUB.</p>
+      </div>
+      <div class="row__middle">
+        <a href={bookmarklet} draggable="true" class="btn btn--secondary bookmarklet" onclick="return false"><Icon name="send" />Send to {name}</a>
+        <span class="row__desc">Drag it; clicking it here does nothing.</span>
       </div>
     </div>
-    {ip && <p class="device-ip">Registered address: <code class="device-ip__addr">{ip}:{port}</code></p>}
-    <section class="device-section">
-      <h2 class="device-section__title">Bookmarklet</h2>
-      <p class="device-section__desc">Drag the button below to your browser's bookmarks bar. Clicking it on any article will send it to this device.</p>
-      <div class="bookmarklet-wrap">
-        <a href={bookmarklet} draggable="true" class="bookmarklet-wrap__link">Send to {name}</a>
-      </div>
-      <p class="bookmarklet-wrap__hint">Drag to your bookmarks bar — don't click here.</p>
-    </section>
   </div>
 </App>

@@ -1,0 +1,33 @@
+---
+// A book's cover: the image, or one drawn from its title and author.
+import { drawnCover } from "../lib/cover-colour.ts";
+
+interface Props {
+  id: number;
+  title: string;
+  authors: string[];
+  hasCover: boolean;
+  /** Load it straight away (the book page's) rather than lazily. */
+  eager?: boolean;
+  /** An inline image (a data: URL) instead of the app's cover URL. */
+  src?: string;
+  /** Morph into the book page's cover. Only where a book shows once. */
+  morph?: boolean;
+}
+
+const { id, title, authors, hasCover, eager = false, src, morph = false } = Astro.props;
+const name = morph ? `view-transition-name: cover-${id}` : "";
+const drawn = drawnCover(title);
+---
+{hasCover ? (
+  <span class="cover" style={name || undefined}>
+    <img class="cover__img" src={src ?? `/app/cover/${id}`} alt="" loading={eager ? "eager" : "lazy"}>
+  </span>
+) : (
+  <span class="cover" style={`--cover-bg: ${drawn.background}; --cover-text: ${drawn.text}; ${name}`}>
+    <span class="cover__drawn">
+      <span class="cover__title">{title}</span>
+      <span class="cover__author">{authors.join(", ")}</span>
+    </span>
+  </span>
+)}

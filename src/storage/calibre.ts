@@ -291,6 +291,20 @@ export class CalibreBackend implements StorageBackend {
     }));
   }
 
+  // The web app's queries. This backend is only read from to import a
+  // Calibre library, which doesn't need them.
+  async queryBooks(): Promise<{ books: BookSummary[]; total: number }> {
+    throw new Error("Not supported by the Calibre backend");
+  }
+
+  async listSeriesInProgress(): Promise<CategoryItem[]> {
+    throw new Error("Not supported by the Calibre backend");
+  }
+
+  async getFormatSizes(): Promise<Record<string, number>> {
+    throw new Error("Not supported by the Calibre backend");
+  }
+
   async listSeries(): Promise<CategoryItem[]> {
     const path = this.libraryPath(`/ajax/category/${encodeHex("series")}`);
     const result = await this.get(`${path}?num=10000`);

@@ -1,10 +1,15 @@
 ---
+// A book: a band in its cover's colour, then Get it, Your reading and
+// About.
 import App from "../../../layouts/App.astro";
-import { BookFormats, Rating, ReadToggle } from "../../../machines/book.lucy";
+import BookHero from "../../../components/BookHero.astro";
+import { BookActions, Rating, ReadToggle } from "../../../machines/book.lucy";
 import { storage } from "../../../lib/context.ts";
 import { bookId } from "../../../lib/book-id.ts";
 import { listDevices } from "../../../devices/index.ts";
 import { getBookProgress } from "../../../book-progress.ts";
+import { bookFile, sendFormats } from "../../../lib/book-files.ts";
+import { ago } from "../../../lib/format.ts";
 
 // The formats the converter can make.
 const CONVERTABLE = ["EPUB", "MOBI", "TXT", "DOCX", "HTMLZ", "LRF"];
@@ -13,57 +18,83 @@ const id = bookId(Astro.params);
 const book = id === null ? null : await storage.getBook(id);
 if (!book) return new Response("Book not found", { status: 404 });
 
-const progress = await getBookProgress(book.id, storage);
-const formats = (book.formats as string[]) ?? [];
-const convertable = process.env.CONVERTER_URL ? CONVERTABLE.filter(f => !formats.includes(f)) : [];
+const [progress, sizes] = await Promise.all([getBookProgress(book.id, storage), storage.getFormatSizes(book.id)]);
+const formats = book.formats ?? [];
+const convertable = process.env.CONVERTER_URL ? CONVERTABLE.filter((f) => !formats.includes(f)) : [];
 
-const pubYear = book.pubdate ? new Date(book.pubdate).getFullYear() : null;
-const year = pubYear && pubYear > 100 ? pubYear : null;
-const languages = (book.languages as string[]) ?? [];
+// One button per device. With one format it sends that; with several it
+// opens a menu of them, the best first.
+const ordered = sendFormats(formats);
+const devices = ordered.length > 0
+  ? listDevices().map((d, i) => ({
+      name: d.name,
+      format: ordered[0],
+      choices: ordered.length > 1 ? ordered.map((name, j) => ({ name, best: j === 0 })) : [],
+      detail: ordered.length > 1 ? `${ordered.length} formats` : "",
+      buttonClass: i === 0 ? "btn btn--primary" : "btn",
+    }))
+  : [];
+const hasAnyDevice = listDevices().length > 0;
+const files = formats.map((f) => bookFile(book, f, sizes[f]));
+
 const pct = progress ? Math.round(progress.percentage) : 0;
+
+// Back goes to where the book was opened from: the shelves, or the
+// catalog as it was (its facets kept).
+let back = { href: "/app/catalog", label: "Catalog" };
+try {
+  const ref = new URL(Astro.request.headers.get("referer") ?? "");
+  if (ref.host === Astro.url.host) {
+    if (ref.pathname === "/app" || ref.pathname === "/app/") back = { href: "/app", label: "Shelves" };
+    else if (ref.pathname === "/app/catalog") back = { href: ref.pathname + ref.search, label: "Catalog" };
+  }
+} catch { /* no referer */ }
 ---
-<App title={`${book.title} - Lyceum`} nav="library" pageClass="book-detail-page">
-  <div>
-    <div class="book-backdrop" style={book.has_cover ? `--cover-url: url(/app/cover/${book.id})` : undefined}></div>
-    <div class="detail-layout">
-      <div class="detail-layout__col-left">
-        {book.has_cover
-          ? <img class="detail-layout__cover" src={`/app/cover/${book.id}`} alt="Cover" style={`view-transition-name: cover-${book.id}`}>
-          : <div class="detail-layout__no-cover">No Cover</div>}
-        <BookFormats bookId={book.id} formats={formats} devices={listDevices().map(d => d.name)} convertable={convertable} client:load />
-      </div>
-      <div class="detail-layout__col-right">
-        {book.series && book.series_id && (
-          <p class="detail-layout__series-label">
-            <a href={`/app/series/${book.series_id}`} class="detail-layout__series-link">{book.series}{book.series_index != null ? ` · Book ${book.series_index}` : ""}</a>
-          </p>
-        )}
-        <h1 class="detail-layout__title" style={`view-transition-name: title-${book.id}`}>{book.title}</h1>
-        <p class="detail-layout__author">
-          {(book.authors ?? []).map((a: string, i: number) => <Fragment>{i > 0 && ", "}<a href={`/app/author/${encodeURIComponent(a)}`}>{a}</a></Fragment>)}
-        </p>
-        {(year || book.publisher || languages.length > 0) && (
-          <p class="detail-layout__meta-row">
-            {year && <span>{year}</span>}
-            {book.publisher && <span>{book.publisher}</span>}
-            {languages.length > 0 && <span>{languages.join(", ")}</span>}
-          </p>
-        )}
-        {book.tags && book.tags.length > 0 && (
-          <div class="detail-layout__tags">
-            {book.tags.map((t: string) => <a class="tag" href={`/app/tag/${encodeURIComponent(t)}`}>{t}</a>)}
-          </div>
-        )}
-        <Rating bookId={book.id} rating={typeof book.rating === "number" ? Math.round(book.rating) : 0} client:load />
-        {progress && !book.read_at && (
-          <div class="detail-progress">
-            <div class="detail-progress__track"><div class="detail-progress__fill" style={`width: ${pct}%`}></div></div>
-            <span class="detail-progress__label">{pct}%{progress.device ? ` · ${progress.device}` : ""}</span>
-          </div>
-        )}
-        <ReadToggle bookId={book.id} readAt={book.read_at ?? null} client:load />
-        {book.comments && <div class="detail-layout__description" set:html={book.comments} />}
-      </div>
+<App title={`${book.title} - Lyceum`} tab="catalog">
+  <BookHero book={book} back={back} />
+
+  <section class="trio">
+    <div class="trio__col trio__col--under">
+      <span class="label">Your rating</span>
+      <Rating bookId={book.id} rating={typeof book.rating === "number" ? Math.round(book.rating) : 0} client:load />
     </div>
-  </div>
+
+    <div class="trio__col">
+      <h2 class="label trio__heading">Get it</h2>
+      {formats.length === 0 && <p class="status">This book has no files yet.</p>}
+      <BookActions
+        bookId={book.id}
+        devices={devices}
+        files={files}
+        convertable={formats.length > 0 ? convertable : []}
+        addFormatHref={`/app/book/${book.id}/add-format`}
+        client:load
+      />
+      {!hasAnyDevice && formats.length > 0 && <p class="status get__hint"><a class="more" href="/app/devices">Add a device to send to →</a></p>}
+    </div>
+
+    <div class="trio__col trio__col--reading reading">
+      <h2 class="label trio__heading">Your reading</h2>
+      {progress && !book.read_at && (
+        <Fragment>
+          <div class="reading__percent">
+            {pct}%
+            <small class="reading__where">
+              {progress.device && <Fragment>on {progress.device}<br></Fragment>}
+              synced {ago(progress.timestamp * 1000)}
+            </small>
+          </div>
+          <span class="progress" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100"><i class="progress__fill" style={`width: ${pct}%`}></i></span>
+        </Fragment>
+      )}
+      <ReadToggle bookId={book.id} readAt={book.read_at ?? null} client:load />
+    </div>
+  </section>
+
+  {book.comments && (
+    <section class="about">
+      <h2 class="label">About this book</h2>
+      <div class="about__text" set:html={book.comments} />
+    </section>
+  )}
 </App>

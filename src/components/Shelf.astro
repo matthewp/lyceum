@@ -1,0 +1,21 @@
+---
+// A band with a heading, one link, and books standing on a shelf.
+import type { Shelf } from "../lib/shelves.ts";
+import Tile from "./Tile.astro";
+
+interface Props { shelf: Shelf }
+const { shelf } = Astro.props;
+
+const WEEK = 7 * 24 * 60 * 60 * 1000;
+const added = (t: string) => Date.parse(t.includes("T") ? t : `${t.replace(" ", "T")}Z`);
+const isNew = (t: string) => shelf.markNew === true && Date.now() - added(t) < WEEK;
+---
+<section class="band">
+  <div class="band__head">
+    <h2 class="band__title">{shelf.title} <em>{shelf.accent}</em></h2>
+    <a class="more" href={shelf.link.href}>{shelf.link.label}</a>
+  </div>
+  <div class="shelf">
+    {shelf.books.map((b) => <Tile book={b} isNew={isNew(b.timestamp)} />)}
+  </div>
+</section>

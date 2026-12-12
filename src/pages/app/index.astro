@@ -1,12 +1,26 @@
 ---
+// Shelves, the home page: what's being read (from KOSync), then a few
+// shelves, each a query on the library.
 import App from "../../layouts/App.astro";
-import BookList from "../../components/BookList.astro";
+import Shelf from "../../components/Shelf.astro";
+import ContinueReading from "../../components/ContinueReading.astro";
+import Icon from "../../components/Icon.astro";
 import { storage } from "../../lib/context.ts";
-import { listing, PER_PAGE } from "../../lib/listing.ts";
+import { homeShelves } from "../../lib/shelves.ts";
+import { booksInProgress } from "../../lib/reading.ts";
 
-const { page, readFilter, query } = listing(Astro.url);
-const { books, total } = await storage.listBooks(query);
+const [{ shelves }, reading] = await Promise.all([homeShelves(storage), booksInProgress(storage)]);
 ---
-<App title="Lyceum - Library" nav="library" pageClass="cover-wall-page">
-  <BookList books={books} total={total} page={page} perPage={PER_PAGE} basePath="/app" pageTitle="Library" readFilter={readFilter} />
+<App title="Lyceum" tab="shelves">
+  {reading.length > 0 && <ContinueReading reading={reading} />}
+  {shelves.length === 0 ? (
+    <section class="band">
+      <div class="empty">
+        <img class="empty__logo" src="/public/logo.webp" alt="">
+        <h1 class="band__title">Your library is <em>empty</em></h1>
+        <p class="empty__text">Add a book to start the first shelf. EPUB, PDF, MOBI, AZW3, CBZ and more.</p>
+        <a class="btn btn--primary" href="/app/add"><Icon name="plus" />Add a book</a>
+      </div>
+    </section>
+  ) : shelves.map((s) => <Shelf shelf={s} />)}
 </App>

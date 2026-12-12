@@ -1,0 +1,52 @@
+---
+// Add a format: upload another file for a book, then back to its page.
+import App from "../../../../layouts/App.astro";
+import PageHead from "../../../../components/PageHead.astro";
+import { UploadForm } from "../../../../machines/forms.lucy";
+import { storage } from "../../../../lib/context.ts";
+import { bookId } from "../../../../lib/book-id.ts";
+import { redirect, uploadedFile } from "../../../../lib/http.ts";
+import { logger } from "../../../../logger.ts";
+import { ACCEPT } from "../../../../lib/book-files.ts";
+
+const log = logger.child({ module: "upload" });
+
+const id = bookId(Astro.params);
+const book = id === null ? null : await storage.getBook(id);
+if (!book) return new Response("Book not found", { status: 404 });
+
+let error: string | undefined;
+if (Astro.request.method === "POST") {
+  try {
+    const file = await uploadedFile(Astro.request);
+    if (!file) {
+      error = "No file came through. Choose one and try again.";
+      Astro.response.status = 400;
+    } else {
+      await storage.addFormat(book.id, file.filename, file.data);
+      return redirect(`/app/book/${book.id}`);
+    }
+  } catch (e: any) {
+    log.error({ err: e, bookId: book.id }, "Add format failed");
+    error = `The upload failed: ${e.message}`;
+    Astro.response.status = 500;
+  }
+}
+---
+<App title={`Add a format to ${book.title} - Lyceum`} tab="catalog">
+  <PageHead title="Add a" accent="format" sub={`Another file for ${book.title}. A file in a format it already has replaces that one.`}>
+    <a class="btn" href={`/app/book/${book.id}`}>Back to the book</a>
+  </PageHead>
+  <div class="rows">
+    <div class="row row--top">
+      <div>
+        <h2 class="row__name">{book.title}</h2>
+        <p class="row__desc">Has {book.formats.length > 0 ? book.formats.join(", ") : "no files yet"}.</p>
+      </div>
+      <div class="row__form">
+        <UploadForm label="Add the file" accept={ACCEPT} client:load />
+        {error && <p class="note note--error" role="alert">{error}</p>}
+      </div>
+    </div>
+  </div>
+</App>

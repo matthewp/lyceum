@@ -60,6 +60,21 @@ export interface ListOpts {
   readFilter?: ReadFilter;
 }
 
+/** How the catalog orders books. */
+export type CatalogSort = "newest" | "oldest" | "title" | "author";
+
+/** The catalog's facets, any of which can be combined. */
+export interface CatalogQuery extends ListOpts {
+  author?: string;
+  tag?: string;
+  seriesId?: number;
+  /** Words to find (all of them, each as a prefix). */
+  search?: string;
+  /** Only these books. */
+  ids?: number[];
+  sort?: CatalogSort;
+}
+
 export interface StorageBackend {
   // Read
   listBooks(opts?: ListOpts): Promise<{ books: BookSummary[]; total: number }>;
@@ -71,6 +86,12 @@ export interface StorageBackend {
   listBooksByTag(tag: string, opts?: ListOpts): Promise<{ books: BookSummary[]; total: number }>;
   listBooksBySeries(seriesId: number, opts?: ListOpts): Promise<{ books: BookSummary[]; total: number; seriesName: string | null }>;
   listBooksByAuthor(author: string, opts?: ListOpts): Promise<{ books: BookSummary[]; total: number }>;
+  /** The catalog: books matching every facet given. */
+  queryBooks(query: CatalogQuery): Promise<{ books: BookSummary[]; total: number }>;
+  /** Series with some books read and some not, the most recently read first. */
+  listSeriesInProgress(limit: number): Promise<CategoryItem[]>;
+  /** Each format's size in bytes. */
+  getFormatSizes(bookId: number): Promise<Record<string, number>>;
 
   // Write
   addBook(filename: string, data: Buffer): Promise<AddBookResult>;

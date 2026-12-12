@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { storage } from "../../../../lib/context.ts";
 import { bookId } from "../../../../lib/book-id.ts";
 import { json } from "../../../../lib/http.ts";
+import { bookFile } from "../../../../lib/book-files.ts";
 import { logger } from "../../../../logger.ts";
 
 const log = logger.child({ module: "server" });
@@ -23,7 +24,9 @@ export const POST: APIRoute = async ({ params, request }) => {
   try {
     await storage.convertBook(book.id, fromFormat, toFormat);
     const updated = await storage.getBook(book.id);
-    return json({ formats: updated?.formats ?? [] });
+    const sizes = await storage.getFormatSizes(book.id);
+    // The new file, as the book page shows it.
+    return json({ formats: updated?.formats ?? [], file: bookFile(book, toFormat, sizes[toFormat]) });
   } catch (e: any) {
     log.error({ bookId: book.id, fromFormat, toFormat, err: e.message }, "Conversion failed");
     return json({ error: e.message }, 500);

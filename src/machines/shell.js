@@ -1,34 +1,45 @@
-import { getPref, setPref, listener } from "./browser.js";
+import { inBrowser, listener } from "./browser.js";
 
-export const isLightTheme = () => getPref("theme") === "light";
-export const useDark = () => setPref("theme", "dark");
-export const useLight = () => setPref("theme", "light");
-export const lightModeLabel = () => "Light mode";
-export const darkModeLabel = () => "Dark mode";
+// --- Search ---
 
-export const toggleSidebar = () => setPref("sidebar", getPref("sidebar") === "open" ? "closed" : "open");
-
-
-/** Scrolling, Ctrl K (or Cmd K), and clicks anywhere on the page. */
-export const pageEvents = listener((send) => {
-  const onScroll = () => send("scroll", window.scrollY > 30);
+/** Ctrl K (or Cmd K) and Escape, anywhere on the page. */
+export const searchKeys = listener((send) => {
   const onKey = (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === "k") {
       e.preventDefault();
       send("searchKey");
+    } else if (e.key === "Escape") {
+      send("escape");
     }
   };
-  const onClick = () => send("pageClick");
-  window.addEventListener("scroll", onScroll, { passive: true });
   document.addEventListener("keydown", onKey);
-  document.addEventListener("click", onClick);
-  onScroll();
-  return () => {
-    window.removeEventListener("scroll", onScroll);
-    document.removeEventListener("keydown", onKey);
-    document.removeEventListener("click", onClick);
-  };
+  return () => document.removeEventListener("keydown", onKey);
 });
 
-export const isScrolled = (ctx, ev) => ev.data === true;
-export const focusSearch = () => document.querySelector(".search-form__input")?.focus();
+export function focusSearch() {
+  if (!inBrowser()) return;
+  const input = document.querySelector(".search__input");
+  input?.focus();
+  input?.select();
+}
+export const closedClass = () => "search";
+export const openClass = () => "search search--open";
+
+// --- Theme ---
+// <html data-theme-pref> is what was chosen (light, dark or system) and
+// <html data-theme> the theme shown. Document.astro's boot script sets
+// both before the first paint and follows the system while it's chosen.
+
+function setTheme(pref) {
+  if (!inBrowser()) return;
+  const d = document.documentElement;
+  const system = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  d.dataset.themePref = pref;
+  d.dataset.theme = pref === "system" ? system : pref;
+  try { localStorage.setItem("theme", pref); } catch { /* unavailable */ }
+}
+
+export const useLight = () => setTheme("light");
+export const useDark = () => setTheme("dark");
+export const useSystem = () => setTheme("system");
+export const flipTheme = () => setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");

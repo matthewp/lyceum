@@ -1,0 +1,255 @@
+/* --- The masthead: logo, three tabs, then search, Add, settings, theme --- */
+
+.masthead {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  height: 88px;
+  padding: 0 var(--gutter);
+  border-bottom: var(--line-rule) solid var(--ink);
+  background: var(--paper);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-right: var(--space-10);
+  font: var(--font-extrabold) 2rem / 1 var(--font-serif);
+  letter-spacing: var(--tracking-tight);
+  white-space: nowrap;
+}
+.brand__logo { width: 52px; height: 52px; object-fit: contain; }
+
+.tabs {
+  display: flex;
+  align-self: stretch;
+  border-left: var(--line-rule) solid var(--ink);
+}
+.tabs__tab {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-7);
+  border-right: var(--line-rule) solid var(--ink);
+  font: var(--font-extrabold) 0.875rem / 1 var(--font-sans);
+  letter-spacing: var(--tracking-tab);
+  text-transform: uppercase;
+}
+.tabs__tab:hover { background: var(--paper-2); }
+.tabs__tab--current,
+.tabs__tab--current:hover { background: var(--accent); color: var(--on-accent); }
+
+.utilities {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--space-3);
+  padding-left: var(--space-6);
+}
+
+/* An icon button in the masthead. Filled when it's the page you're on. */
+.utility {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control);
+  height: var(--control);
+  border: var(--line-control) solid var(--ink);
+}
+.utility:hover { background: var(--paper-2); }
+.utility--current,
+.utility--current:hover { background: var(--ink); color: var(--paper); }
+
+.add-button { padding: 0 var(--space-4); }
+
+/* Search: a field on desktop; an icon on phones that opens over the
+   masthead. */
+.search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2-5);
+  width: 220px;
+  height: var(--control);
+  padding: 0 var(--space-3) 0 var(--space-3-5);
+  border: var(--line-control) solid var(--interactive);
+  background: var(--paper);
+  color: var(--ink-2);
+}
+.search__icon { flex: none; color: var(--interactive); }
+.search__input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  font: var(--font-semibold) var(--type-body) / 1 var(--font-sans);
+  color: var(--ink);
+  outline: none;
+}
+.search__input::placeholder { color: var(--ink-2); }
+.search__open,
+.search__close { display: none; }
+
+@media (max-width: 1100px) {
+  .search { width: 170px; }
+  .search__kbd { display: none; }
+}
+
+@media (max-width: 900px) {
+  .brand { padding-right: var(--space-6); }
+  .tabs__tab { padding: 0 var(--space-4); }
+  .theme-toggle { display: none; }
+}
+
+@media (max-width: 700px) {
+  .masthead {
+    grid-template-columns: 1fr auto;
+    grid-template-rows: 64px 52px;
+    height: auto;
+    padding: 0;
+  }
+  .brand { padding-left: var(--space-4); padding-right: 0; font-size: 1.625rem; }
+  .brand__logo { width: 40px; height: 40px; }
+  .utilities { padding: 0 var(--space-4) 0 0; gap: var(--space-2); }
+  .utility,
+  .add-button { width: 44px; height: 44px; padding: 0; }
+  .add-button__label { display: none; }
+
+  .tabs {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    border-left: 0;
+    border-top: var(--line-rule) solid var(--ink);
+  }
+  .tabs__tab { flex: 1; justify-content: center; padding: 0; font-size: var(--type-label); }
+  .tabs__tab:last-child { border-right: 0; }
+
+  .search { width: auto; padding: 0; border: 0; background: none; }
+  .search__icon,
+  .search__input,
+  .search__kbd { display: none; }
+  .search__open { display: grid; }
+
+  .search--open {
+    position: absolute;
+    z-index: var(--z-dropdown);
+    top: 10px;
+    left: var(--space-4);
+    right: var(--space-4);
+    height: 44px;
+    padding: 0 0 0 var(--space-3);
+    border: var(--line-control) solid var(--interactive);
+    background: var(--paper);
+  }
+  .search--open .search__icon,
+  .search--open .search__input { display: block; }
+  .search--open .search__open { display: none; }
+  .search--open .search__close { display: grid; place-items: center; width: 40px; height: 100%; }
+}
+
+/* --- Page heading: an amber Playfair title, a line, its one action --- */
+
+.page-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-7) var(--gutter) var(--space-6);
+  border-bottom: var(--line-rule) solid var(--ink);
+}
+.page-head__title {
+  font: var(--font-extrabold) var(--type-page) / 0.95 var(--font-serif);
+  letter-spacing: var(--tracking-tight);
+  color: var(--accent);
+}
+.page-head__title em { font-style: italic; font-weight: var(--font-bold); }
+.page-head__sub { margin-top: var(--space-2); color: var(--ink-2); max-width: 60ch; }
+.page-head__actions { display: flex; gap: var(--space-3); flex: none; }
+
+@media (max-width: 700px) {
+  .page-head { padding: var(--space-5) var(--gutter) var(--space-4); align-items: center; }
+  .page-head__title { font-size: 2.5rem; }
+  .page-head__sub { display: none; }
+  .page-head__actions .seg { display: none; }
+}
+
+/* --- Bands: full-width sections between 4px rules --- */
+
+.band {
+  padding: var(--space-8) var(--gutter) var(--space-10);
+  border-bottom: var(--line-rule) solid var(--ink);
+}
+.band--tint { background: var(--paper-2); }
+.band__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.band__title {
+  font: var(--font-extrabold) var(--type-band) / 1.05 var(--font-serif);
+  letter-spacing: -0.025em;
+}
+.band__title em { font-style: italic; font-weight: var(--font-bold); color: var(--accent); }
+
+/* The one link a band or row has. */
+.more {
+  font: var(--font-extrabold) var(--type-label) / 1 var(--font-sans);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--interactive);
+  white-space: nowrap;
+  border-bottom: var(--line-control) solid;
+  padding-bottom: 3px;
+}
+.more:hover { color: var(--ink); }
+
+@media (max-width: 700px) {
+  .band { padding: var(--space-6) var(--gutter) var(--space-7); }
+  .band__title { font-size: 1.75rem; }
+}
+
+/* An empty page or shelf: the mascot, a line, an action. */
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  max-width: 34rem;
+}
+.empty__logo { width: 96px; height: 96px; object-fit: contain; }
+.empty__text { font-size: var(--type-lead); color: var(--ink-2); }
+
+/* --- Pages outside the app: the logo alone on the masthead --- */
+
+.masthead--plain { grid-template-columns: auto; }
+@media (max-width: 700px) {
+  .masthead--plain { grid-template-rows: 64px; }
+}
+.plain {
+  max-width: 40rem;
+  padding: var(--space-10) var(--gutter);
+}
+.plain__title {
+  font: var(--font-extrabold) var(--type-page) / 0.95 var(--font-serif);
+  letter-spacing: var(--tracking-tight);
+  color: var(--accent);
+}
+.plain__title em { font-style: italic; font-weight: var(--font-bold); }
+.plain__sub { margin: var(--space-3) 0 var(--space-8); font-size: var(--type-lead); color: var(--ink-2); }
+.plain__form { display: grid; gap: var(--space-4); }
+.plain__form .btn { justify-self: start; }
+@media (max-width: 700px) {
+  .plain { padding-top: var(--space-6); }
+  .plain__title { font-size: 2.5rem; }
+}
+
+/* The theme button shows the theme you're in. */
+.theme-toggle__light,
+[data-theme="light"] .theme-toggle__dark { display: none; }
+[data-theme="light"] .theme-toggle__light { display: block; }
+
+/* Settings' Appearance marks the theme chosen. */
+[data-theme-pref="light"] .appearance__option--light,
+[data-theme-pref="dark"] .appearance__option--dark,
+[data-theme-pref="system"] .appearance__option--system { background: var(--ink); color: var(--paper); }

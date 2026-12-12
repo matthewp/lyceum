@@ -17,8 +17,7 @@ machine addressButton {
   }
 
   view {
-    <button class="device-select-list__btn" on:click={pick}>{address}</button>
-    <p class="bml-card__rediscover-hint">Tap to confirm and resend</p>
+    <button type="button" class="btn btn--secondary choices__item" on:click={pick}>{address}</button>
   }
 }
 
@@ -94,13 +93,13 @@ machine bookmarkletSend {
   final state done {}
 
   view {
-    <div class="bml-page">
-      <div class="bml-card">
-        <div class="bml-card__spinner" hidden={spinnerHidden}></div>
-        <p class={statusClass}>{status}</p>
-        <div class="device-select-list">{addresses}</div>
-        <p class="bml-card__countdown" hidden={countdownHidden}>{countdown}</p>
-        <button class="btn btn--ghost bml-card__back" hidden={backHidden} on:click={back}>Go back</button>
+    <div class="band">
+      <div class="sending">
+        <span class="btn__spinner" hidden={spinnerHidden}></span>
+        <p class={statusClass} role="status">{status}</p>
+        <div class="choices">{addresses}</div>
+        <p class="sending__countdown" hidden={countdownHidden}>{countdown}</p>
+        <button type="button" class="btn" hidden={backHidden} on:click={back}>Go back</button>
       </div>
     </div>
   }

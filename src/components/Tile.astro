@@ -1,0 +1,29 @@
+---
+// A book standing on a shelf: its cover, a mark if it's read or new, and
+// its title and author under the shelf line.
+import type { BookSummary } from "../storage/types.ts";
+import Cover from "./Cover.astro";
+import Icon from "./Icon.astro";
+
+interface Props {
+  book: BookSummary;
+  /** Show NEW on it if it isn't read. */
+  isNew?: boolean;
+  /** Its cover morphs into the book page's (where it shows once). */
+  morph?: boolean;
+}
+
+const { book, isNew = false, morph = false } = Astro.props;
+const read = book.read_at != null;
+---
+<a class="tile" href={`/app/book/${book.id}`}>
+  <span class="tile__stand">
+    <Cover id={book.id} title={book.title} authors={book.authors} hasCover={book.has_cover} morph={morph} />
+    {read && <span class="tile__mark" title="Read"><Icon name="check" size={16} /><span class="visually-hidden">Read</span></span>}
+    {!read && isNew && <span class="tile__mark tile__mark--new">NEW</span>}
+  </span>
+  <span class="tile__caption">
+    <b class="tile__title">{book.title}</b>
+    <span class="tile__author">{book.authors.join(", ")}</span>
+  </span>
+</a>

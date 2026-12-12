@@ -1,5 +1,9 @@
 ---
+// Settings: how the app looks, the OPDS and KOSync servers, signing out.
 import App from "../../layouts/App.astro";
+import PageHead from "../../components/PageHead.astro";
+import { Appearance } from "../../machines/shell.lucy";
+import { CopyButton } from "../../machines/forms.lucy";
 import { getOpdsSettings } from "../../opds.ts";
 import { getKosyncSettings } from "../../kosync.ts";
 import { baseUrl } from "../../lib/context.ts";
@@ -9,57 +13,89 @@ const kosync = getKosyncSettings();
 const success = Astro.url.searchParams.get("success");
 const error = Astro.url.searchParams.get("error");
 
-const sections = [
+const servers = [
   {
-    heading: "OPDS Catalog",
-    sub: "Enable OPDS to let e-reader apps browse and download books from your library. Configure a username and password that you'll enter in your reader app.",
+    id: "opds",
+    name: "OPDS catalog",
+    desc: "Lets reader apps browse and download from the library, with the username and password set here.",
+    urlLabel: "Feed address",
     url: `${baseUrl}/opds/`,
     action: "/app/settings/opds",
-    enabled: opds.enabled,
-    enabledLabel: "Enable OPDS feeds",
-    username: opds.username ?? "",
-    id: "opds",
+    settings: opds,
     usernamePlaceholder: "lyceum",
   },
   {
-    heading: "KOSync (Reading Progress)",
-    sub: "Enable KOSync to sync reading position across KOReader devices. Configure a username and password that you'll enter in KOReader's progress sync settings.",
+    id: "kosync",
+    name: "KOSync",
+    desc: "Syncs reading position between KOReader devices. Enter this server, username and password in KOReader's progress sync settings.",
+    urlLabel: "Server address",
     url: `${baseUrl}/kosync`,
     action: "/app/settings/kosync",
-    enabled: kosync.enabled,
-    enabledLabel: "Enable KOSync",
-    username: kosync.username ?? "",
-    id: "kosync",
+    settings: kosync,
     usernamePlaceholder: "reader",
   },
 ];
 ---
-<App title="Settings - Lyceum" nav="settings" pageClass="cover-wall-page">
-  <main class="main-content settings-page">
-    <h1 class="settings-page__title">Settings</h1>
-    {success && <div class="settings-flash settings-flash--success">{success}</div>}
-    {!success && error && <div class="settings-flash settings-flash--error">{error}</div>}
-    {sections.map((s) => (
-      <section class="settings-section">
-        <h2 class="settings-section__heading">{s.heading}</h2>
-        <p class="settings-section__sub">{s.sub}</p>
-        {s.enabled && <p class="settings-section__url">{s.url}</p>}
-        <form method="POST" action={s.action} class="settings-form">
-          <label class="settings-form__toggle">
-            <input type="checkbox" name="enabled" value="true" checked={s.enabled}>
-            <span class="settings-form__toggle-label">{s.enabledLabel}</span>
-          </label>
-          <div class="settings-form__field">
-            <label class="settings-form__label" for={`${s.id}-username`}>Username</label>
-            <input class="settings-form__input" id={`${s.id}-username`} name="username" type="text" value={s.username} placeholder={s.usernamePlaceholder} autocomplete="off">
+<App title="Settings - Lyceum" utility="settings">
+  <PageHead title="Settings" />
+  <div class="rows">
+    {(success || error) && (
+      <div class="rows__flash">
+        {success ? <p class="note note--success" role="status">{success}</p> : <p class="note note--error" role="alert">{error}</p>}
+      </div>
+    )}
+
+    <div class="row">
+      <div>
+        <h2 class="row__name">Appearance</h2>
+        <p class="row__desc">System follows this device's light or dark setting.</p>
+      </div>
+      <div class="row__middle"><Appearance client:load /></div>
+    </div>
+
+    {servers.map((s) => (
+      <form method="POST" action={s.action} class="row row--top setting" data-enabled={s.settings.enabled ? "" : undefined}>
+        <div>
+          <h2 class="row__name">
+            {s.name}
+            <label class="switch">
+              <input class="switch__input" type="checkbox" name="enabled" value="true" checked={s.settings.enabled} aria-label={`${s.name} on`}>
+              <span class="switch__track"></span>
+            </label>
+          </h2>
+          <p class="row__desc">{s.desc}</p>
+        </div>
+        <div class="row__form">
+          <div class="setting__fields row__form">
+            <div class="field">
+              <span class="label">{s.urlLabel}</span>
+              <div class="copyable">
+                <span class="copyable__text">{s.url}</span>
+                <CopyButton text={s.url} look="app" client:load />
+              </div>
+            </div>
+            <label class="field">
+              <span class="label">Username</span>
+              <input class="input" name="username" type="text" value={s.settings.username ?? ""} placeholder={s.usernamePlaceholder} autocomplete="off">
+            </label>
+            <label class="field">
+              <span class="label">Password</span>
+              <input class="input" name="password" type="password" placeholder={s.settings.hasPassword ? "Leave blank to keep the current one" : "Set a password"} autocomplete="new-password">
+            </label>
           </div>
-          <div class="settings-form__field">
-            <label class="settings-form__label" for={`${s.id}-password`}>Password</label>
-            <input class="settings-form__input" id={`${s.id}-password`} name="password" type="password" placeholder={s.enabled ? "Leave blank to keep current" : "Set a password"} autocomplete="new-password">
-          </div>
-          <button type="submit" class="settings-form__submit">Save</button>
-        </form>
-      </section>
+          <button type="submit" class="btn btn--primary setting__save">Save</button>
+        </div>
+      </form>
     ))}
-  </main>
+
+    <form method="POST" action="/app/logout" class="row">
+      <div>
+        <h2 class="row__name">Sign out</h2>
+        <p class="row__desc">Of this browser. Reader apps, devices and AI assistants stay connected.</p>
+      </div>
+      <div class="row__middle">
+        <button type="submit" class="btn">Sign out</button>
+      </div>
+    </form>
+  </div>
 </App>

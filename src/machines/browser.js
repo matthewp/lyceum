@@ -81,19 +81,19 @@ export function dialog(id) {
       if (!inBrowser()) return;
       const el = document.getElementById(id);
       el?.showPopover();
-      requestAnimationFrame(() => requestAnimationFrame(() => el?.classList.add("modal-backdrop--open")));
+      requestAnimationFrame(() => requestAnimationFrame(() => el?.classList.add("dialog-backdrop--open")));
     },
     close() {
       if (!inBrowser()) return;
       const el = document.getElementById(id);
-      el?.classList.remove("modal-backdrop--open");
+      el?.classList.remove("dialog-backdrop--open");
       el?.hidePopover();
     },
   };
 }
 
 /** A click on a dialog's dimmed backdrop itself, not inside the dialog. */
-export const onBackdrop = (ctx, ev) => ev.data.target.classList?.contains("modal-backdrop");
+export const onBackdrop = (ctx, ev) => ev.data.target.classList?.contains("dialog-backdrop");
 
 /** Escape, for closing dialogs. */
 export const escapeKey = listener((send) => {
