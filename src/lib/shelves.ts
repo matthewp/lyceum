@@ -1,7 +1,7 @@
 // The shelves on the home page. Each is a query on the library, shown only
 // when it has books.
 import type { BookSummary, StorageBackend } from "../storage/types.ts";
-import { ratedUrl, seriesUrl } from "./catalog.ts";
+import { seriesUrl } from "./catalog.ts";
 
 export interface Shelf {
   /** The heading, with one word as the accent. */
@@ -34,15 +34,6 @@ export async function homeShelves(storage: StorageBackend): Promise<{ shelves: S
       title: "Unread in", accent: series.name,
       link: { href: seriesUrl(series.id!), label: "Series →" },
       books,
-    });
-  }
-
-  const rated = await storage.queryBooks({ minRating: 4, sort: "rating", limit: SHELF_SIZE });
-  if (rated.total > 0) {
-    shelves.push({
-      title: "Rated", accent: "highly",
-      link: { href: ratedUrl(4), label: `All ${rated.total} →` },
-      books: rated.books,
     });
   }
 

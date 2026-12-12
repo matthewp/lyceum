@@ -17,7 +17,6 @@ const SORT_SQL: Record<CatalogSort, string> = {
   oldest: "NULLIF(b.created_at, 'None') ASC NULLS LAST",
   title: "b.title COLLATE NOCASE ASC",
   author: "b.author_sort COLLATE NOCASE ASC, b.series_index ASC, b.title COLLATE NOCASE ASC",
-  rating: `b.rating DESC NULLS LAST, ${NEWEST}`,
 };
 
 /**
@@ -261,10 +260,6 @@ export class LocalBackend implements StorageBackend {
       if (query.ids.length === 0) return { books: [], total: 0 };
       where.push(`b.id IN (${query.ids.map(() => "?").join(",")})`);
       args.push(...query.ids);
-    }
-    if (query.minRating != null) {
-      where.push("b.rating >= ?");
-      args.push(query.minRating);
     }
     const sql = (where.length ? ` AND ${where.join(" AND ")}` : "") + readFilterSql(query.readFilter);
     // A series reads in order.

@@ -61,7 +61,7 @@ export interface ListOpts {
 }
 
 /** How the catalog orders books. */
-export type CatalogSort = "newest" | "oldest" | "title" | "author" | "rating";
+export type CatalogSort = "newest" | "oldest" | "title" | "author";
 
 /** The catalog's facets, any of which can be combined. */
 export interface CatalogQuery extends ListOpts {
@@ -72,8 +72,6 @@ export interface CatalogQuery extends ListOpts {
   search?: string;
   /** Only these books. */
   ids?: number[];
-  /** Only books rated at least this (1 to 5). */
-  minRating?: number;
   sort?: CatalogSort;
 }
 

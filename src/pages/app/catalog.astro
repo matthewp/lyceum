@@ -32,7 +32,6 @@ const chips = [
   state.author && { label: state.author, href: catalogUrl(state, { author: null }) },
   seriesName && { label: seriesName, href: catalogUrl(state, { seriesId: null }) },
   state.tag && { label: state.tag, href: catalogUrl(state, { tag: null }) },
-  state.rating != null && { label: `${state.rating}+ stars`, href: catalogUrl(state, { rating: null }) },
 ].filter((c): c is { label: string; href: string } => Boolean(c));
 
 // A series lists in its own order until a sort is picked.
