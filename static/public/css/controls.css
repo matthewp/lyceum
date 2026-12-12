@@ -97,7 +97,6 @@
   white-space: nowrap;
 }
 a.tag:hover { background: color-mix(in srgb, currentColor 15%, transparent); }
-.tag--success { color: var(--success); }
 .tag--link { color: var(--interactive); }
 
 .chip {
