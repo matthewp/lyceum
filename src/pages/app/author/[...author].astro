@@ -1,13 +1,5 @@
 ---
-import App from "../../../layouts/App.astro";
-import BookList from "../../../components/BookList.astro";
-import { storage } from "../../../lib/context.ts";
-import { listing, PER_PAGE } from "../../../lib/listing.ts";
-
-const author = Astro.params.author ?? "";
-const { page, readFilter, query } = listing(Astro.url);
-const { books, total } = await storage.listBooksByAuthor(author, query);
+// Authors are a catalog facet now.
+import { authorUrl } from "../../../lib/catalog.ts";
+return Astro.redirect(authorUrl(Astro.params.author ?? ""), 301);
 ---
-<App title={`${author} - Lyceum`} nav="library" pageClass="cover-wall-page">
-  <BookList books={books} total={total} page={page} perPage={PER_PAGE} basePath={`/app/author/${encodeURIComponent(author)}`} pageTitle={author} readFilter={readFilter} />
-</App>

@@ -1,16 +1,7 @@
 ---
-import App from "../../../layouts/App.astro";
-import BookList from "../../../components/BookList.astro";
-import { storage } from "../../../lib/context.ts";
-import { listing, PER_PAGE } from "../../../lib/listing.ts";
-
-const seriesId = /^\d+$/.test(Astro.params.id ?? "") ? parseInt(Astro.params.id!, 10) : NaN;
-const { page, readFilter, query } = listing(Astro.url);
-const { books, total, seriesName } = Number.isNaN(seriesId)
-  ? { books: [], total: 0, seriesName: null }
-  : await storage.listBooksBySeries(seriesId, query);
-if (!seriesName) return new Response("Series not found", { status: 404 });
+// Series are a catalog facet now.
+import { seriesUrl } from "../../../lib/catalog.ts";
+const id = /^\d+$/.test(Astro.params.id ?? "") ? parseInt(Astro.params.id!, 10) : null;
+if (id === null) return new Response("Series not found", { status: 404 });
+return Astro.redirect(seriesUrl(id), 301);
 ---
-<App title={`${seriesName} - Lyceum`} nav="library" pageClass="cover-wall-page">
-  <BookList books={books} total={total} page={page} perPage={PER_PAGE} basePath={`/app/series/${seriesId}`} pageTitle={seriesName} readFilter={readFilter} />
-</App>

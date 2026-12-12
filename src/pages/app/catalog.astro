@@ -1,0 +1,88 @@
+---
+// The Catalog: every book, with facets (status, tag, author, series) on
+// the left, which combine. Search lands here too.
+import App from "../../layouts/App.astro";
+import PageHead from "../../components/PageHead.astro";
+import Facets from "../../components/Facets.astro";
+import Tile from "../../components/Tile.astro";
+import BookTable from "../../components/BookTable.astro";
+import Icon from "../../components/Icon.astro";
+import { ViewToggle } from "../../machines/library.lucy";
+import { storage } from "../../lib/context.ts";
+import { catalogQuery, catalogState, catalogUrl, PER_PAGE } from "../../lib/catalog.ts";
+import { booksInProgress } from "../../lib/reading.ts";
+
+const state = catalogState(Astro.url);
+const explicitSort = Astro.url.searchParams.has("sort");
+const readingIds = (await booksInProgress(storage)).map((r) => r.book.id);
+const [{ books, total }, all, unread, tags, authors, series] = await Promise.all([
+  storage.queryBooks(catalogQuery(state, explicitSort, readingIds)),
+  storage.queryBooks({ limit: 0 }),
+  storage.queryBooks({ readFilter: "unread", limit: 0 }),
+  storage.listTags(),
+  storage.listAuthors(),
+  storage.listSeries(),
+]);
+const counts = { all: all.total, reading: readingIds.length, unread: unread.total, read: all.total - unread.total };
+
+const seriesName = state.seriesId != null ? series.find((s) => s.id === state.seriesId)?.name ?? "Series" : null;
+const chips = [
+  state.q && { label: `“${state.q}”`, href: catalogUrl(state, { q: null }) },
+  state.status !== "all" && { label: { read: "Read", unread: "Unread", reading: "Reading" }[state.status], href: catalogUrl(state, { status: "all" }) },
+  state.author && { label: state.author, href: catalogUrl(state, { author: null }) },
+  seriesName && { label: seriesName, href: catalogUrl(state, { seriesId: null }) },
+  state.tag && { label: state.tag, href: catalogUrl(state, { tag: null }) },
+  state.rating != null && { label: `${state.rating}+ stars`, href: catalogUrl(state, { rating: null }) },
+].filter((c): c is { label: string; href: string } => Boolean(c));
+
+// A series lists in its own order until a sort is picked.
+const sortShown = explicitSort || state.seriesId == null ? state.sort : null;
+const sorts = [
+  { id: "newest", label: "Newest" },
+  { id: "title", label: "Title" },
+  { id: "author", label: "Author" },
+] as const;
+
+const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+const pageUrl = (page: number) => catalogUrl(state, { page });
+const title = state.q ? `Search: ${state.q}` : seriesName ?? state.author ?? state.tag ?? "Catalog";
+---
+<App title={`${title} - Lyceum`} tab="catalog" query={state.q ?? ""}>
+  <PageHead title="Catalog" sub="Every book, with the ways to slice it always on the left.">
+    <ViewToggle client:load />
+  </PageHead>
+  <div class="catalog">
+    <Facets state={state} counts={counts} tags={tags} authors={authors} series={series} />
+    <section class="results" aria-label="Books">
+      <div class="results__bar">
+        <p class="results__count">{total} {total === 1 ? "book" : "books"}</p>
+        {chips.map((c) => (
+          <a class="chip" href={c.href} aria-label={`Remove ${c.label}`}>{c.label}<Icon name="close" size={16} /></a>
+        ))}
+        <nav class="seg results__sort" aria-label="Sort">
+          {sorts.map((s) => (
+            <a class:list={["seg__option", { "seg__option--on": sortShown === s.id }]} href={catalogUrl(state, { sort: s.id })}>{s.label}</a>
+          ))}
+        </nav>
+      </div>
+      {books.length === 0 ? (
+        <div class="empty empty-row">
+          <p class="empty__text">{state.q ? `Nothing in the library matches “${state.q}”.` : "No books match these facets."}</p>
+          {chips.length > 0 && <a class="more" href="/app/catalog">Clear all →</a>}
+        </div>
+      ) : (
+        <Fragment>
+          <div class="wall">{books.map((b) => <Tile book={b} morph />)}</div>
+          <BookTable books={books} />
+        </Fragment>
+      )}
+      {pages > 1 && (
+        <nav class="pagination" aria-label="Pages">
+          {state.page > 1 ? <a class="btn btn--small" href={pageUrl(state.page - 1)}>← Previous</a> : <span class="btn btn--small" aria-disabled="true">← Previous</span>}
+          <span class="pagination__info">Page {state.page} of {pages}</span>
+          {state.page < pages ? <a class="btn btn--small" href={pageUrl(state.page + 1)}>Next →</a> : <span class="btn btn--small" aria-disabled="true">Next →</span>}
+        </nav>
+      )}
+    </section>
+  </div>
+</App>

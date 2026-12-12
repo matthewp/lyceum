@@ -1,0 +1,42 @@
+---
+// The catalog as a table: for scanning titles, series and formats.
+import type { BookSummary } from "../storage/types.ts";
+import Cover from "./Cover.astro";
+import Icon from "./Icon.astro";
+import { authorUrl, seriesUrl } from "../lib/catalog.ts";
+import { pubYear, seriesNumber } from "../lib/format.ts";
+
+interface Props { books: BookSummary[] }
+const { books } = Astro.props;
+---
+<table class="book-table">
+  <thead>
+    <tr class="book-table__head">
+      <th class="book-table__cover"><span class="visually-hidden">Cover</span></th>
+      <th class="label">Title</th>
+      <th class="label">Author</th>
+      <th class="label book-table__hide-m">Year</th>
+      <th class="label book-table__hide-m">Formats</th>
+      <th class="label"><span class="visually-hidden">Read</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {books.map((b) => (
+      <tr class="book-table__row">
+        <td class="book-table__cover"><a href={`/app/book/${b.id}`} tabindex="-1"><Cover id={b.id} title={b.title} authors={b.authors} hasCover={b.has_cover} /></a></td>
+        <td>
+          <a class="book-table__title" href={`/app/book/${b.id}`}>{b.title}</a>
+          {b.series && b.series_id != null && (
+            <a class="book-table__sub" href={seriesUrl(b.series_id)}>{b.series}{b.series_index != null && ` · ${seriesNumber(b.series_index)}`}</a>
+          )}
+        </td>
+        <td class="book-table__muted">
+          {b.authors.map((a, i) => <Fragment>{i > 0 && ", "}<a href={authorUrl(a)}>{a}</a></Fragment>)}
+        </td>
+        <td class="book-table__mono book-table__hide-m">{pubYear(b.pubdate)}</td>
+        <td class="book-table__mono book-table__hide-m">{b.formats.join(" · ")}</td>
+        <td class="book-table__read">{b.read_at != null && <span title="Read"><Icon name="check" /><span class="visually-hidden">Read</span></span>}</td>
+      </tr>
+    ))}
+  </tbody>
+</table>

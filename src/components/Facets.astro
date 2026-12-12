@@ -1,0 +1,99 @@
+---
+// The catalog's facets: status, tags, authors and series. A column on the
+// left on desktop, a row of dropdowns on phones. Picking one again turns
+// it off.
+import type { CategoryItem } from "../storage/types.ts";
+import { catalogUrl, type CatalogState } from "../lib/catalog.ts";
+import { FacetSelect } from "../machines/library.lucy";
+
+interface Props {
+  state: CatalogState;
+  counts: { all: number; reading: number; unread: number; read: number };
+  tags: CategoryItem[];
+  authors: CategoryItem[];
+  series: CategoryItem[];
+}
+
+const { state, counts, tags, authors, series } = Astro.props;
+
+interface Item { label: string; count: number; href: string; on: boolean }
+interface Group { name: string; plural: string; items: Item[] }
+
+// The busiest few show; the rest are a click away, by name.
+const SHOWN = 6;
+
+const status: Group = {
+  name: "Status", plural: "statuses",
+  items: [
+    { label: "All books", count: counts.all, href: catalogUrl(state, { status: "all" }), on: state.status === "all" },
+    ...(counts.reading > 0 || state.status === "reading"
+      ? [{ label: "Reading", count: counts.reading, href: catalogUrl(state, { status: "reading" }), on: state.status === "reading" }]
+      : []),
+    { label: "Unread", count: counts.unread, href: catalogUrl(state, { status: "unread" }), on: state.status === "unread" },
+    { label: "Read", count: counts.read, href: catalogUrl(state, { status: "read" }), on: state.status === "read" },
+  ],
+};
+const group = (name: string, plural: string, list: CategoryItem[], on: (c: CategoryItem) => boolean, change: (c: CategoryItem | null) => Partial<CatalogState>): Group => ({
+  name, plural,
+  items: list.map((c) => ({ label: c.name, count: c.count, on: on(c), href: catalogUrl(state, change(on(c) ? null : c)) })),
+});
+const groups: Group[] = [
+  group("Tags", "tags", tags, (c) => c.name === state.tag, (c) => ({ tag: c?.name ?? null })),
+  group("Authors", "authors", authors, (c) => c.name === state.author, (c) => ({ author: c?.name ?? null })),
+  group("Series", "series", series, (c) => c.id === state.seriesId, (c) => ({ seriesId: c?.id ?? null })),
+].filter((g) => g.items.length > 0);
+
+function split(items: Item[]): { shown: Item[]; rest: Item[] } {
+  if (items.length <= SHOWN + 1) return { shown: items, rest: [] };
+  const busiest = [...items].sort((a, b) => b.count - a.count || a.label.localeCompare(b.label)).slice(0, SHOWN);
+  const selected = items.find((i) => i.on);
+  const shown = selected && !busiest.includes(selected) ? [selected, ...busiest.slice(0, SHOWN - 1)] : busiest;
+  return { shown, rest: items.filter((i) => !shown.includes(i)) };
+}
+
+// Phones: each facet is a dropdown whose choices are catalog URLs.
+const bar = [
+  { name: "Status", any: "All books", items: status.items.slice(1), reset: catalogUrl(state, { status: "all" }) },
+  { name: "Author", any: "Any author", items: groups.find((g) => g.name === "Authors")?.items ?? [], reset: catalogUrl(state, { author: null }) },
+  { name: "Series", any: "Any series", items: groups.find((g) => g.name === "Series")?.items ?? [], reset: catalogUrl(state, { seriesId: null }) },
+  { name: "Tag", any: "Any tag", items: groups.find((g) => g.name === "Tags")?.items ?? [], reset: catalogUrl(state, { tag: null }) },
+].map((f) => {
+  const on = f.items.some((i) => i.on);
+  return {
+    name: f.name,
+    label: on ? `${f.name} · 1` : f.name,
+    selectClass: on ? "facet-bar__select facet-bar__select--on" : "facet-bar__select",
+    // A chosen item's own link turns it off, so its value is the reset.
+    options: [
+      { value: f.reset, label: f.any, selected: !on },
+      ...f.items.map((i) => ({ value: i.on ? f.reset : i.href, label: `${i.label} (${i.count})`, selected: i.on })),
+    ],
+  };
+});
+---
+<aside class="facets" aria-label="Facets">
+  {[status, ...groups].map((g) => {
+    const { shown, rest } = split(g.items);
+    return (
+      <div class="facets__group">
+        <h2 class="facets__heading">{g.name}</h2>
+        {shown.map((i) => (
+          <a class:list={["facets__item", { "facets__item--on": i.on }]} href={i.href} aria-current={i.on ? "true" : undefined}>
+            {i.label}<small class="facets__count">{i.count}</small>
+          </a>
+        ))}
+        {rest.length > 0 && (
+          <details class="facets__more">
+            <summary>All {g.items.length} {g.plural} →</summary>
+            {rest.sort((a, b) => a.label.localeCompare(b.label)).map((i) => (
+              <a class="facets__item" href={i.href}>{i.label}<small class="facets__count">{i.count}</small></a>
+            ))}
+          </details>
+        )}
+      </div>
+    );
+  })}
+</aside>
+<div class="facet-bar">
+  {bar.map((f) => <FacetSelect name={f.name} label={f.label} selectClass={f.selectClass} options={f.options} client:load />)}
+</div>

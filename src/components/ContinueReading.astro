@@ -1,0 +1,35 @@
+---
+// The first band on Shelves: books in progress from KOSync, as cards with
+// how far along each is, on which device, and when it last synced.
+import type { InProgress } from "../lib/reading.ts";
+import Cover from "./Cover.astro";
+import { ago } from "../lib/format.ts";
+
+interface Props { reading: InProgress[] }
+const { reading } = Astro.props;
+
+// The three most recently synced; the link has the rest.
+const SHOWN = 3;
+---
+<section class="band band--tint">
+  <div class="band__head">
+    <h2 class="band__title">Continue <em>reading</em></h2>
+    <a class="more" href="/app/catalog?status=reading">{reading.length} in progress</a>
+  </div>
+  <div class="now">
+    {reading.slice(0, SHOWN).map((r) => {
+      const pct = Math.round(r.percentage);
+      return (
+        <a class="now__card" href={`/app/book/${r.book.id}`}>
+          <span class="now__cover"><Cover id={r.book.id} title={r.book.title} authors={r.book.authors} hasCover={r.book.has_cover} /></span>
+          <span class="now__text">
+            <b class="now__title">{r.book.title}</b>
+            <span class="now__author">{r.book.authors.join(", ")}</span>
+            <span class="now__percent">{pct}%<small class="now__where">{[r.device, ago(r.syncedAt)].filter(Boolean).join(" · ")}</small></span>
+            <span class="progress" role="progressbar" aria-valuenow={pct} aria-valuemin="0" aria-valuemax="100"><i class="progress__fill" style={`width: ${pct}%`}></i></span>
+          </span>
+        </a>
+      );
+    })}
+  </div>
+</section>
