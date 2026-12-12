@@ -1,0 +1,47 @@
+---
+// Add: upload a book. It opens the book's page once it's in.
+import App from "../../layouts/App.astro";
+import PageHead from "../../components/PageHead.astro";
+import { UploadForm } from "../../machines/forms.lucy";
+import { storage } from "../../lib/context.ts";
+import { redirect, uploadedFile } from "../../lib/http.ts";
+import { logger } from "../../logger.ts";
+import { ACCEPT } from "../../lib/book-files.ts";
+
+const log = logger.child({ module: "upload" });
+
+let error: string | undefined;
+if (Astro.request.method === "POST") {
+  let filename: string | undefined;
+  try {
+    const file = await uploadedFile(Astro.request);
+    if (!file) {
+      error = "No file came through. Choose one and try again.";
+      Astro.response.status = 400;
+    } else {
+      filename = file.filename;
+      const result = await storage.addBook(file.filename, file.data);
+      return redirect(`/app/book/${result.book_id}`);
+    }
+  } catch (e: any) {
+    log.error({ err: e, filename }, "Upload failed");
+    error = `The upload failed: ${e.message}`;
+    Astro.response.status = 500;
+  }
+}
+---
+<App title="Add a book - Lyceum" utility="add">
+  <PageHead title="Add a" accent="book" sub="Its title, authors and cover come from the file. You can send it to a device straight after." />
+  <div class="rows">
+    <div class="row row--top">
+      <div>
+        <h2 class="row__name">A file</h2>
+        <p class="row__desc">One book at a time, up to its file's size.</p>
+      </div>
+      <div class="row__form">
+        <UploadForm label="Add to the library" accept={ACCEPT} client:load />
+        {error && <p class="note note--error" role="alert">{error}</p>}
+      </div>
+    </div>
+  </div>
+</App>

@@ -1,6 +1,6 @@
 ---
 // OAuth authorization: the password grants an MCP client access.
-import Document from "../layouts/Document.astro";
+import Plain from "../layouts/Plain.astro";
 import { checkPassword, createAuthCode } from "../auth.ts";
 import { json } from "../lib/http.ts";
 
@@ -30,31 +30,30 @@ if (Astro.request.method === "POST") {
   return json({ error: "Not found" }, 404);
 }
 ---
-<Document title={redirectTo ? "Lyceum - Authorized" : "Lyceum - Authorize"} fixedTheme bodyClass="login-page" styles={["/public/css/base.css", "/public/css/forms.css"]}>
-  <div class="login-container">
-    <a href="/" class="login-logo">
-      <img src="/public/logo.webp" alt="" class="logo__img login-logo__img">
-      Lyceum
-    </a>
+<Plain title={redirectTo ? "Authorized - Lyceum" : "Authorize - Lyceum"}>
+  <div class="plain">
     {redirectTo ? (
       <Fragment>
-        <h1 class="login-container__heading login-container__heading--success">Access<br>Granted.</h1>
-        <p class="login-container__sub">You can close this window and return to your AI assistant.</p>
+        <h1 class="plain__title">Access <em>granted</em></h1>
+        <p class="plain__sub">You can close this window and go back to your AI assistant.</p>
         <script is:inline define:vars={{ redirectTo }}>window.location.href = redirectTo;</script>
       </Fragment>
     ) : (
       <Fragment>
-        <h1 class="login-container__heading">Authorize</h1>
-        <p class="login-container__sub"><strong class="login-container__client">{clientId || "An application"}</strong> is requesting access to your library.</p>
-        <form method="POST" class="login-container__form">
+        <h1 class="plain__title"><em>Authorize</em></h1>
+        <p class="plain__sub"><strong>{clientId || "An application"}</strong> is asking for access to your library.</p>
+        <form method="POST" class="plain__form">
           <input type="hidden" name="client_id" value={clientId}>
           <input type="hidden" name="redirect_uri" value={redirectUri}>
           <input type="hidden" name="state" value={state}>
-          <input type="password" name="password" class="login-container__password" placeholder="Password" required autofocus>
-          <button type="submit" class="login-container__submit">Grant Access &rarr;</button>
-          {error && <p class="form-error">{error}</p>}
+          <label class="field">
+            <span class="label">Password</span>
+            <input class="input" type="password" name="password" required autofocus autocomplete="current-password">
+          </label>
+          {error && <p class="note note--error" role="alert">{error}</p>}
+          <button type="submit" class="btn btn--primary">Grant access</button>
         </form>
       </Fragment>
     )}
   </div>
-</Document>
+</Plain>

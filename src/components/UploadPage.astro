@@ -1,26 +1,26 @@
 ---
 // The upload pages behind signed links: a book, or a format for one.
-import Document from "../layouts/Document.astro";
-import BrandBar from "./BrandBar.astro";
+import Plain from "../layouts/Plain.astro";
 import { UploadForm } from "../machines/forms.lucy";
+import { ACCEPT } from "../lib/book-files.ts";
 
 interface Props {
   title: string;
   heading: string;
+  accent: string;
   button: string;
   success?: string;
   error?: string;
 }
 
-const { title, heading, button, success, error } = Astro.props;
+const { title, heading, accent, button, success, error } = Astro.props;
 ---
-<Document title={title} fixedTheme styles={["/public/css/base.css", "/public/css/book-detail.css", "/public/css/forms.css"]}>
-  <BrandBar upload />
-  <div class="upload-container">
-    <h1 class="upload-container__heading">{heading}</h1>
-    <p class="upload-container__sub"><slot /></p>
-    <UploadForm label={button} accept=".epub,.pdf,.mobi,.azw3,.cbz,.cbr,.txt,.rtf,.docx" client:load />
-    {success && <p class="upload-container__success">{success}</p>}
-    {error && <p class="form-error">{error}</p>}
+<Plain title={title} styles={["/public/css/rows.css"]}>
+  <div class="plain">
+    <h1 class="plain__title">{heading} <em>{accent}</em></h1>
+    <p class="plain__sub"><slot /></p>
+    <UploadForm label={button} accept={ACCEPT} client:load />
+    {success && <p class="note note--success" role="status" style="margin-top: var(--space-4)">{success}</p>}
+    {error && <p class="note note--error" role="alert" style="margin-top: var(--space-4)">{error}</p>}
   </div>
-</Document>
+</Plain>

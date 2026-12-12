@@ -1,19 +1,21 @@
 use './browser.js' { yes, no, preventDefault, errorMessage, escapeKey, onBackdrop, inputValue }
 use './devices.js' {
-  hasDevices, firstName, firstTypeLabel, firstHref, firstRemoveLabel, restDevices,
+  hasDevices, firstName, firstKind, firstDetail, firstHref, firstRemoveLabel, restDevices,
   deviceCount, isEmpty, hasRows, rowName,
   openAdd, closeAdd, openRemove, closeRemove, resetAddForm,
   removeDevice, removeText, removingText,
   defaultType, hideEmail, hideRegion, hidePassword, hideAddress,
   readFields, missingFields, startAdd, addLabel, connectingLabel, confirmLabel, verifyingLabel,
   addMessage, foundDevices, hasFound, firstSelection, firstAddress, restFound, hasPicks, firstPick,
-  codeLabelText, isPickless, readCode, missingCode, verifyCode, addedName, addedTypeLabel, addedHref, addedRemoveLabel
+  codeLabelText, isPickless, readCode, missingCode, verifyCode, addedName, addedKind, addedDetail, addedHref, addedRemoveLabel
 }
 
-// A device in the list.
+// A device in the list: its name and kind, where it's reached, its
+// bookmarklet, and removing it.
 machine deviceRow {
   input name
-  input typeLabel
+  input kind
+  input detail
   input href
   input removeLabel
 
@@ -22,11 +24,22 @@ machine deviceRow {
   }
 
   view {
-    <tr class="device-list__row">
-      <td class="device-list__col-name"><a href={href} class="device-list__name-link">{name}</a></td>
-      <td class="device-list__col-type">{typeLabel}</td>
-      <td class="device-list__col-actions"><button class="device-list__remove-btn" aria-label={removeLabel} on:click={remove}>×</button></td>
-    </tr>
+    <div class="row">
+      <div>
+        <a class="row__name" href={href}>{name}</a>
+        <p class="row__desc">{kind}</p>
+      </div>
+      <div class="row__middle"><span class="row__detail">{detail}</span></div>
+      <div class="row__actions">
+        <a class="btn btn--small btn--secondary" href={href}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
+          Bookmarklet
+        </a>
+        <button type="button" class="btn btn--small btn--icon btn--danger" aria-label={removeLabel} title={removeLabel} on:click={remove}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>
+        </button>
+      </div>
+    </div>
   }
 }
 
@@ -40,7 +53,7 @@ machine pickButton {
   }
 
   view {
-    <button type="button" class="device-select-list__btn" on:click={pick}>{address}</button>
+    <button type="button" class="btn btn--secondary choices__item" on:click={pick}>{address}</button>
   }
 }
 
@@ -52,7 +65,8 @@ machine deviceManager {
   initial state seeding {
     => guard(hasDevices) => append(rows, spawn(deviceRow) {
       name = firstName
-      typeLabel = firstTypeLabel
+      kind = firstKind
+      detail = firstDetail
       href = firstHref
       removeLabel = firstRemoveLabel
     }) => assign(devices, restDevices) => seeding
@@ -142,7 +156,8 @@ machine deviceManager {
         invoke(verifyCode) {
           done => append(rows, spawn(deviceRow) {
             name = addedName
-            typeLabel = addedTypeLabel
+            kind = addedKind
+            detail = addedDetail
             href = addedHref
             removeLabel = addedRemoveLabel
           }) => action(closeAdd) => counting
@@ -153,103 +168,101 @@ machine deviceManager {
   }
 
   view {
-    <div class="container">
-      <div class="page-header">
-        <h1 class="page-header__title">Devices <span class="page-header__count">{count}</span></h1>
-        <button class="btn btn--primary" on:click={openAdd}>Add Device</button>
+    <div class="page-head">
+      <div>
+        <h1 class="page-head__title">Devices</h1>
+        <p class="page-head__sub">Where books get sent. Each device also has a bookmarklet, for sending web articles to it as EPUBs.</p>
       </div>
-      <div hidden={listHidden}>
-        <table id="device-table" class="device-list">
-          <thead>
-            <tr class="device-list__header"><th>Name</th><th>Type</th><th></th></tr>
-          </thead>
-          <tbody>{rows}</tbody>
-        </table>
+      <div class="page-head__actions">
+        <button type="button" class="btn btn--primary" on:click={openAdd}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+          Add device
+        </button>
       </div>
-      <div hidden={emptyHidden}>
-        <p class="devices-empty" id="devices-empty">No devices configured.</p>
+    </div>
+    <div class="rows">
+      <div class="device-list" hidden={listHidden}>{rows}</div>
+      <div class="empty empty-row" hidden={emptyHidden}>
+        <p class="empty__text">No devices yet. Add a Boox, an Xteink or a CrossPoint reader, and every book gets a button to send it there.</p>
       </div>
     </div>
 
-    <div class="modal-backdrop" id="add-device-modal" popover="manual" on:click={backdrop}>
-      <div class="modal" role="dialog" aria-labelledby="add-device-modal-title">
-        <div class="modal__header">
-          <h2 class="modal__title" id="add-device-modal-title">Add Device</h2>
-          <button class="modal__close" aria-label="Close" on:click={cancel}>×</button>
+    <div class="dialog-backdrop" id="add-device-modal" popover="manual" on:click={backdrop}>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="add-device-title">
+        <div class="dialog__head">
+          <h2 class="dialog__title" id="add-device-title">Add a <em>device</em></h2>
+          <button type="button" class="btn btn--small btn--icon" aria-label="Close" on:click={cancel}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+          </button>
         </div>
-        <div class="modal__body">
-          <form id="add-device-form" on:submit={submit}>
-            <div id="add-step-1" hidden={fieldsHidden}>
-              <div class="modal__field">
-                <label class="modal__label" for="device-name">Name</label>
-                <input class="modal__input" id="device-name" name="name" placeholder="My Boox" autocomplete="off">
-              </div>
-              <div class="modal__field">
-                <label class="modal__label" for="device-type">Type</label>
-                <select class="modal__select" id="device-type" name="type" on:change={typeChange}>
-                  <option value="boox">Boox</option>
-                  <option value="crosspoint">CrossPoint</option>
-                  <option value="xteink">Xteink</option>
-                </select>
-              </div>
-              <div class="modal__field" hidden={emailHidden}>
-                <label class="modal__label" for="device-email">Email</label>
-                <input class="modal__input" id="device-email" name="email" type="email" autocomplete="off">
-              </div>
-              <div class="modal__field" hidden={regionHidden}>
-                <label class="modal__label" for="device-region">Region</label>
-                <select class="modal__select" id="device-region" name="region">
-                  <option value="us">US</option>
-                  <option value="eu">EU</option>
-                  <option value="cn">CN</option>
-                </select>
-              </div>
-              <div class="modal__field" hidden={passwordHidden}>
-                <label class="modal__label" for="device-password">Password</label>
-                <input class="modal__input" id="device-password" name="password" type="password">
-              </div>
-              <div class="modal__field" hidden={addressHidden}>
-                <label class="modal__label" for="device-ip">IP Address <span class="modal__hint">(optional — leave blank to auto-discover)</span></label>
-                <input class="modal__input" id="device-ip" name="ip" placeholder="192.168.1.100" autocomplete="off">
-              </div>
-              <div class="modal__field" hidden={addressHidden}>
-                <label class="modal__label" for="device-port">Port <span class="modal__hint">(optional, default 81)</span></label>
-                <input class="modal__input" id="device-port" name="port" placeholder="81" autocomplete="off">
-              </div>
-            </div>
-            <div id="add-step-2" hidden={stepTwoHidden}>
-              <p class="add-message">{message}</p>
-              <div hidden={picksHidden}>
-                <div class="device-select-list">{picks}</div>
-              </div>
-              <div hidden={codeHidden}>
-                <label class="modal__label" for="device-code">{codeLabel}</label>
-                <input class="modal__input" id="device-code" name="code" autocomplete="off">
-              </div>
-            </div>
-            <p class="modal__error" hidden={addErrorHidden}>{addError}</p>
-          </form>
-        </div>
-        <div class="modal__footer">
-          <button class="btn btn--ghost" on:click={cancel}>Cancel</button>
+        <form class="dialog__body" id="add-device-form" on:submit={submit}>
+          <div class="dialog__fields" hidden={fieldsHidden}>
+            <label class="field">
+              <span class="label">Name</span>
+              <input class="input" id="device-name" name="name" placeholder="My Boox" autocomplete="off">
+            </label>
+            <label class="field">
+              <span class="label">Type</span>
+              <select class="input" id="device-type" name="type" on:change={typeChange}>
+                <option value="boox">Boox</option>
+                <option value="crosspoint">CrossPoint</option>
+                <option value="xteink">Xteink</option>
+              </select>
+            </label>
+            <label class="field" hidden={emailHidden}>
+              <span class="label">Email</span>
+              <input class="input" id="device-email" name="email" type="email" autocomplete="off">
+            </label>
+            <label class="field" hidden={regionHidden}>
+              <span class="label">Region</span>
+              <select class="input" id="device-region" name="region">
+                <option value="us">US</option>
+                <option value="eu">EU</option>
+                <option value="cn">CN</option>
+              </select>
+            </label>
+            <label class="field" hidden={passwordHidden}>
+              <span class="label">Password</span>
+              <input class="input" id="device-password" name="password" type="password">
+            </label>
+            <label class="field" hidden={addressHidden}>
+              <span class="label">IP address <span class="field__hint">optional: blank finds it on the network</span></span>
+              <input class="input input--mono" id="device-ip" name="ip" placeholder="192.168.1.100" autocomplete="off">
+            </label>
+            <label class="field" hidden={addressHidden}>
+              <span class="label">Port <span class="field__hint">optional: 81 if blank</span></span>
+              <input class="input input--mono" id="device-port" name="port" placeholder="81" autocomplete="off">
+            </label>
+          </div>
+          <div class="dialog__fields" hidden={stepTwoHidden}>
+            <p>{message}</p>
+            <div class="choices" hidden={picksHidden}>{picks}</div>
+            <label class="field" hidden={codeHidden}>
+              <span class="label">{codeLabel}</span>
+              <input class="input input--mono" id="device-code" name="code" autocomplete="off">
+            </label>
+          </div>
+          <p class="status status--error" role="alert" hidden={addErrorHidden}>{addError}</p>
+        </form>
+        <div class="dialog__foot">
+          <button type="button" class="btn" on:click={cancel}>Cancel</button>
           <button type="submit" form="add-device-form" class="btn btn--primary" disabled={busy} hidden={submitHidden}>{submitLabel}</button>
         </div>
       </div>
     </div>
 
-    <div class="modal-backdrop" id="remove-device-modal" popover="manual" on:click={backdrop}>
-      <div class="modal" role="dialog" aria-labelledby="remove-device-modal-title">
-        <div class="modal__header">
-          <h2 class="modal__title" id="remove-device-modal-title">Remove Device</h2>
-          <button class="modal__close" aria-label="Close" on:click={cancel}>×</button>
+    <div class="dialog-backdrop" id="remove-device-modal" popover="manual" on:click={backdrop}>
+      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="remove-device-title">
+        <div class="dialog__head">
+          <h2 class="dialog__title" id="remove-device-title">Remove <em>{targetName}</em>?</h2>
         </div>
-        <div class="modal__body">
-          <p>Are you sure you want to remove <strong>{targetName}</strong>? This cannot be undone.</p>
-          <p class="modal__error" hidden={removeErrorHidden}>{removeError}</p>
+        <div class="dialog__body">
+          <p>Books can't be sent to it once it's gone, and its bookmarklet stops working. You can add it again later.</p>
+          <p class="status status--error" role="alert" hidden={removeErrorHidden}>{removeError}</p>
         </div>
-        <div class="modal__footer">
-          <button class="btn btn--ghost" on:click={cancel}>Cancel</button>
-          <button class="btn btn--danger" disabled={removing} on:click={confirm}>{removeLabel}</button>
+        <div class="dialog__foot">
+          <button type="button" class="btn" on:click={cancel}>Cancel</button>
+          <button type="button" class="btn btn--danger" disabled={removing} on:click={confirm}>{removeLabel}</button>
         </div>
       </div>
     </div>

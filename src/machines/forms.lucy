@@ -1,12 +1,14 @@
 use './browser.js' { yes }
-use './forms.js' { copyText, copyLabel, copiedLabel, copyClass, copiedClass, submitClass, uploadingClass }
+use './forms.js' { copyText, copyLabel, copiedLabel, idleClass, copiedClass }
 
-// Copies a URL to the clipboard, and says so for two seconds.
+// Copies text to the clipboard, and says so for two seconds. The landing
+// page's and the app's look different (look is "landing" or "app").
 machine copyButton {
   input text
+  input look
 
   initial state idle {
-    @entry => assign(label, copyLabel) => assign(buttonClass, copyClass)
+    @entry => assign(label, copyLabel) => assign(buttonClass, idleClass)
     copy => copying
   }
 
@@ -23,32 +25,35 @@ machine copyButton {
   }
 
   view {
-    <button class={buttonClass} aria-label="Copy to clipboard" on:click={copy}>{label}</button>
+    <button type="button" class={buttonClass} aria-label="Copy to clipboard" on:click={copy}>{label}</button>
   }
 }
 
-// An upload form's button, which spins and can't be pressed twice once the
+// An upload form, whose button spins and can't be pressed twice once the
 // form is sent.
 machine uploadForm {
   input label
   input accept
 
   initial state ready {
-    @entry => assign(buttonClass, submitClass)
     submit => sending
   }
 
   state sending {
-    @entry => assign(buttonClass, uploadingClass) => assign(busy, yes)
+    @entry => assign(busy, yes)
   }
 
   view {
-    <form method="POST" enctype="multipart/form-data" class="upload-container__form" on:submit={submit}>
-      <label class="file-label">
-        <input type="file" name="book" class="file-label__input" accept={accept} required>
-        <span class="file-label__hint">epub, pdf, mobi, azw3, cbz, txt…</span>
+    <form method="POST" enctype="multipart/form-data" class="upload" data-busy={busy} on:submit={submit}>
+      <label class="upload__drop">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V9M7 13l5-5 5 5M5 4h14"></path></svg>
+        <input type="file" name="book" class="upload__input" accept={accept} required>
+        <span class="upload__hint">EPUB, PDF, MOBI, AZW3, CBZ, CBR, TXT, RTF or DOCX</span>
       </label>
-      <button type="submit" class={buttonClass} disabled={busy}><span class="upload-container__btn-text">{label}</span><span class="upload-container__spinner"></span></button>
+      <button type="submit" class="btn btn--primary upload__submit" disabled={busy}>
+        <span class="btn__spinner"></span>
+        <span>{label}</span>
+      </button>
     </form>
   }
 }

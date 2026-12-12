@@ -6,9 +6,9 @@ export const updatingText = () => "Updating device address…";
 export const sentText = (ctx) => `Sent “${ctx.title.title}” to ${ctx.deviceName}.`;
 export const failedText = (ctx, ev) => `Error: ${ev.data?.message ?? "Something went wrong."}`;
 
-export const pendingClass = () => "bml-card__status bml-card__status--pending";
-export const successClass = () => "bml-card__status bml-card__status--success";
-export const errorClass = () => "bml-card__status bml-card__status--error";
+export const pendingClass = () => "sending__status";
+export const successClass = () => "sending__status sending__status--success";
+export const errorClass = () => "sending__status sending__status--error";
 
 export const needsRediscovery = (ctx, ev) => ev.data.needsRediscovery === true;
 export const foundDevices = (ctx, ev) => ev.data.devices ?? [];
@@ -16,8 +16,8 @@ export function rediscoverText(ctx) {
   const name = ctx.deviceName;
   const n = ctx.found.length;
   if (n === 0) return `Could not reach ${name} and no CrossPoint devices were found. Make sure your device is in transfer mode and try again.`;
-  if (n === 1) return `Could not reach ${name} at its saved address, but found a CrossPoint device at a new address. Is this yours?`;
-  return `Could not reach ${name} at its saved address. Select your device below.`;
+  if (n === 1) return `Could not reach ${name} at its saved address, but found a CrossPoint device at a new one. Is this it? Pick it to send again.`;
+  return `Could not reach ${name} at its saved address. Pick it below to send again.`;
 }
 export const hasFound = (ctx) => (ctx.found ?? []).length > 0;
 export const firstIp = (ctx) => ctx.found[0].ip;

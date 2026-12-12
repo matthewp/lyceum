@@ -37,6 +37,6 @@ if (Astro.request.method === "POST") {
   }
 }
 ---
-<UploadPage title="Lyceum - Add Format" heading="Add Format" button="Upload Format →" success={success} error={error}>
-  Adding a new format to <strong class="upload-container__book">{book.title}</strong>
+<UploadPage title="Lyceum - Add a format" heading="Add a" accent="format" button="Add the file" success={success} error={error}>
+  Another file for <strong>{book.title}</strong>.
 </UploadPage>

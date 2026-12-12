@@ -2,7 +2,8 @@ export type DeviceRowState = 'ready';
 export type DeviceRowEventName = 'remove';
 export interface DeviceRowInput {
   name: unknown;
-  typeLabel: unknown;
+  kind: unknown;
+  detail: unknown;
   href: unknown;
   removeLabel: unknown;
 }

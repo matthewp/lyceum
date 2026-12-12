@@ -1,13 +1,13 @@
 import { dialog, postJson } from "./browser.js";
 
-const typeLabel = (type) => type.charAt(0).toUpperCase() + type.slice(1);
 const deviceHref = (name) => `/app/devices/${encodeURIComponent(name)}`;
 
 // --- The list, from page data, one device at a time ---
 
 export const hasDevices = (ctx) => (ctx.devices ?? []).length > 0;
 export const firstName = (ctx) => ctx.devices[0].name;
-export const firstTypeLabel = (ctx) => typeLabel(ctx.devices[0].type);
+export const firstKind = (ctx) => ctx.devices[0].kind;
+export const firstDetail = (ctx) => ctx.devices[0].detail;
 export const firstHref = (ctx) => deviceHref(ctx.devices[0].name);
 export const firstRemoveLabel = (ctx) => `Remove ${ctx.devices[0].name}`;
 export const restDevices = (ctx) => ctx.devices.slice(1);
@@ -79,7 +79,7 @@ export function startAdd(ctx) {
   return postJson("/app/devices/add", { type: f.type, name: f.name, params });
 }
 
-export const addLabel = () => "Add Device";
+export const addLabel = () => "Add device";
 export const connectingLabel = (ctx) => (ctx.fields.type === "crosspoint" ? "Discovering…" : "Connecting…");
 export const confirmLabel = () => "Confirm";
 export const verifyingLabel = () => "Verifying…";
@@ -94,7 +94,7 @@ export const hasPicks = (ctx) => (ctx.picks ?? []).length > 0;
 export const isPickless = (ctx) => (ctx.picks ?? []).length === 0;
 export const firstPick = (ctx) => ctx.picks[0];
 
-export const codeLabelText = (ctx) => (ctx.fields.type === "crosspoint" ? "Selection" : "Verification Code");
+export const codeLabelText = (ctx) => (ctx.fields.type === "crosspoint" ? "Selection" : "Verification code");
 export const readCode = (ctx, ev) => String(new FormData(ev.data.target).get("code") ?? "").trim();
 export function missingCode(ctx) {
   if (ctx.code) return undefined;
@@ -108,6 +108,7 @@ export function verifyCode(ctx) {
 
 // The device that was added is the verify's answer.
 export const addedName = (ctx, ev) => ev.data.name;
-export const addedTypeLabel = (ctx, ev) => typeLabel(ev.data.type);
+export const addedKind = (ctx, ev) => ev.data.kind;
+export const addedDetail = (ctx, ev) => ev.data.detail;
 export const addedHref = (ctx, ev) => deviceHref(ev.data.name);
 export const addedRemoveLabel = (ctx, ev) => `Remove ${ev.data.name}`;
