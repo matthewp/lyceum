@@ -1,0 +1,10 @@
+---
+interface Props { upload?: boolean }
+const { upload = false } = Astro.props;
+---
+<div class:list={["mcp-brand-bar", { "mcp-brand-bar--upload": upload }]}>
+  <a href="/" class="mcp-brand-logo">
+    <img src="/public/logo.webp" alt="" class="logo__img mcp-brand-logo__img">
+    Lyceum
+  </a>
+</div>

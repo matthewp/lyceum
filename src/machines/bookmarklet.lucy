@@ -1,0 +1,107 @@
+use './browser.js' { yes, no, inBrowser, errorMessage }
+use './bookmarklet.js' {
+  sendArticle, sendingText, pendingClass, successClass, errorClass, sentText, failedText,
+  needsRediscovery, foundDevices, rediscoverText, hasFound, firstIp, firstPort, firstAddress, restFound,
+  hasAddresses, firstAddressMachine, updateAddress, updatingText,
+  tenSeconds, countdownText, tick, isOver, goBack
+}
+
+// A CrossPoint device found on the network, when the saved address failed.
+machine addressButton {
+  input ip
+  input port
+  input address
+
+  initial state ready {
+    pick => send(parent, pickAddress, self)
+  }
+
+  view {
+    <button class="device-select-list__btn" on:click={pick}>{address}</button>
+    <p class="bml-card__rediscover-hint">Tap to confirm and resend</p>
+  }
+}
+
+// Sends the article it was opened for to the device, then goes back to it.
+machine bookmarkletSend {
+  input deviceName
+  input articleUrl
+
+  // The server renders this, and the browser starts sending.
+  initial state waiting {
+    @entry => assign(status, sendingText) => assign(statusClass, pendingClass) => assign(spinnerHidden, no) => assign(backHidden, yes) => assign(countdownHidden, yes)
+    => guard(inBrowser) => sending
+  }
+
+  state sending {
+    @entry => assign(status, sendingText) => assign(statusClass, pendingClass) => assign(spinnerHidden, no) => assign(backHidden, yes)
+    invoke(sendArticle) {
+      done => guard(needsRediscovery) => assign(found, foundDevices) => assign(status, rediscoverText) => seeding
+      done => assign(title) => sent
+      error => assign(status, failedText) => failed
+    }
+  }
+
+  state seeding {
+    => guard(hasFound) => append(addresses, spawn(addressButton) {
+      ip = firstIp
+      port = firstPort
+      address = firstAddress
+    }) => assign(found, restFound) => seeding
+    => rediscovering
+  }
+
+  state rediscovering {
+    @entry => assign(statusClass, errorClass) => assign(spinnerHidden, yes) => assign(backHidden, no)
+    pickAddress => assign(picked) => updating
+    back => action(goBack)
+  }
+
+  state updating {
+    @entry => assign(status, updatingText) => assign(statusClass, pendingClass) => assign(spinnerHidden, no) => assign(backHidden, yes)
+    invoke(updateAddress) {
+      done => clearing
+      error => assign(status, failedText) => failed
+    }
+  }
+
+  state clearing {
+    => guard(hasAddresses) => assign(victim, firstAddressMachine) => remove(addresses, context.victim) => clearing
+    => sending
+  }
+
+  state failed {
+    @entry => assign(statusClass, errorClass) => assign(spinnerHidden, yes) => assign(backHidden, no)
+    back => action(goBack)
+  }
+
+  state sent {
+    @entry => assign(status, sentText) => assign(statusClass, successClass) => assign(spinnerHidden, yes) => assign(backHidden, no) => assign(seconds, tenSeconds) => assign(countdown, countdownText) => assign(countdownHidden, no)
+    back => action(goBack)
+    delay(1s) => assign(seconds, tick) => assign(countdown, countdownText) => counted
+  }
+
+  state counted {
+    => guard(isOver) => action(goBack) => done
+    => counting
+  }
+
+  state counting {
+    back => action(goBack)
+    delay(1s) => assign(seconds, tick) => assign(countdown, countdownText) => counted
+  }
+
+  final state done {}
+
+  view {
+    <div class="bml-page">
+      <div class="bml-card">
+        <div class="bml-card__spinner" hidden={spinnerHidden}></div>
+        <p class={statusClass}>{status}</p>
+        <div class="device-select-list">{addresses}</div>
+        <p class="bml-card__countdown" hidden={countdownHidden}>{countdown}</p>
+        <button class="btn btn--ghost bml-card__back" hidden={backHidden} on:click={back}>Go back</button>
+      </div>
+    </div>
+  }
+}

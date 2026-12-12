@@ -1,0 +1,69 @@
+---
+import App from "../../../layouts/App.astro";
+import { BookFormats, Rating, ReadToggle } from "../../../machines/book.lucy";
+import { storage } from "../../../lib/context.ts";
+import { bookId } from "../../../lib/book-id.ts";
+import { listDevices } from "../../../devices/index.ts";
+import { getBookProgress } from "../../../book-progress.ts";
+
+// The formats the converter can make.
+const CONVERTABLE = ["EPUB", "MOBI", "TXT", "DOCX", "HTMLZ", "LRF"];
+
+const id = bookId(Astro.params);
+const book = id === null ? null : await storage.getBook(id);
+if (!book) return new Response("Book not found", { status: 404 });
+
+const progress = await getBookProgress(book.id, storage);
+const formats = (book.formats as string[]) ?? [];
+const convertable = process.env.CONVERTER_URL ? CONVERTABLE.filter(f => !formats.includes(f)) : [];
+
+const pubYear = book.pubdate ? new Date(book.pubdate).getFullYear() : null;
+const year = pubYear && pubYear > 100 ? pubYear : null;
+const languages = (book.languages as string[]) ?? [];
+const pct = progress ? Math.round(progress.percentage) : 0;
+---
+<App title={`${book.title} - Lyceum`} nav="library" pageClass="book-detail-page">
+  <div>
+    <div class="book-backdrop" style={book.has_cover ? `--cover-url: url(/app/cover/${book.id})` : undefined}></div>
+    <div class="detail-layout">
+      <div class="detail-layout__col-left">
+        {book.has_cover
+          ? <img class="detail-layout__cover" src={`/app/cover/${book.id}`} alt="Cover" style={`view-transition-name: cover-${book.id}`}>
+          : <div class="detail-layout__no-cover">No Cover</div>}
+        <BookFormats bookId={book.id} formats={formats} devices={listDevices().map(d => d.name)} convertable={convertable} client:load />
+      </div>
+      <div class="detail-layout__col-right">
+        {book.series && book.series_id && (
+          <p class="detail-layout__series-label">
+            <a href={`/app/series/${book.series_id}`} class="detail-layout__series-link">{book.series}{book.series_index != null ? ` · Book ${book.series_index}` : ""}</a>
+          </p>
+        )}
+        <h1 class="detail-layout__title" style={`view-transition-name: title-${book.id}`}>{book.title}</h1>
+        <p class="detail-layout__author">
+          {(book.authors ?? []).map((a: string, i: number) => <Fragment>{i > 0 && ", "}<a href={`/app/author/${encodeURIComponent(a)}`}>{a}</a></Fragment>)}
+        </p>
+        {(year || book.publisher || languages.length > 0) && (
+          <p class="detail-layout__meta-row">
+            {year && <span>{year}</span>}
+            {book.publisher && <span>{book.publisher}</span>}
+            {languages.length > 0 && <span>{languages.join(", ")}</span>}
+          </p>
+        )}
+        {book.tags && book.tags.length > 0 && (
+          <div class="detail-layout__tags">
+            {book.tags.map((t: string) => <a class="tag" href={`/app/tag/${encodeURIComponent(t)}`}>{t}</a>)}
+          </div>
+        )}
+        <Rating bookId={book.id} rating={typeof book.rating === "number" ? Math.round(book.rating) : 0} client:load />
+        {progress && !book.read_at && (
+          <div class="detail-progress">
+            <div class="detail-progress__track"><div class="detail-progress__fill" style={`width: ${pct}%`}></div></div>
+            <span class="detail-progress__label">{pct}%{progress.device ? ` · ${progress.device}` : ""}</span>
+          </div>
+        )}
+        <ReadToggle bookId={book.id} readAt={book.read_at ?? null} client:load />
+        {book.comments && <div class="detail-layout__description" set:html={book.comments} />}
+      </div>
+    </div>
+  </div>
+</App>

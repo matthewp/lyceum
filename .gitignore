@@ -8,4 +8,4 @@ dev.sh
 .codex/
 .opencode/
 .agents/skills/
-public/build/
+.astro/

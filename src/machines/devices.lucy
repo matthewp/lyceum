@@ -1,0 +1,257 @@
+use './browser.js' { yes, no, preventDefault, errorMessage, escapeKey, onBackdrop, inputValue }
+use './devices.js' {
+  hasDevices, firstName, firstTypeLabel, firstHref, firstRemoveLabel, restDevices,
+  deviceCount, isEmpty, hasRows, rowName,
+  openAdd, closeAdd, openRemove, closeRemove, resetAddForm,
+  removeDevice, removeText, removingText,
+  defaultType, hideEmail, hideRegion, hidePassword, hideAddress,
+  readFields, missingFields, startAdd, addLabel, connectingLabel, confirmLabel, verifyingLabel,
+  addMessage, foundDevices, hasFound, firstSelection, firstAddress, restFound, hasPicks, firstPick,
+  codeLabelText, isPickless, readCode, missingCode, verifyCode, addedName, addedTypeLabel, addedHref, addedRemoveLabel
+}
+
+// A device in the list.
+machine deviceRow {
+  input name
+  input typeLabel
+  input href
+  input removeLabel
+
+  initial state ready {
+    remove => send(parent, askRemove, self)
+  }
+
+  view {
+    <tr class="device-list__row">
+      <td class="device-list__col-name"><a href={href} class="device-list__name-link">{name}</a></td>
+      <td class="device-list__col-type">{typeLabel}</td>
+      <td class="device-list__col-actions"><button class="device-list__remove-btn" aria-label={removeLabel} on:click={remove}>×</button></td>
+    </tr>
+  }
+}
+
+// A CrossPoint device found on the network, to pick while adding one.
+machine pickButton {
+  input selection
+  input address
+
+  initial state ready {
+    pick => send(parent, picked, context.selection)
+  }
+
+  view {
+    <button type="button" class="device-select-list__btn" on:click={pick}>{address}</button>
+  }
+}
+
+// The devices page: the list, adding a device (sign in or discover, then a
+// code or a pick), and removing one.
+machine deviceManager {
+  input devices
+
+  initial state seeding {
+    => guard(hasDevices) => append(rows, spawn(deviceRow) {
+      name = firstName
+      typeLabel = firstTypeLabel
+      href = firstHref
+      removeLabel = firstRemoveLabel
+    }) => assign(devices, restDevices) => seeding
+    => assign(keys, spawn(escapeKey)) => assign(removeLabel, removeText) => counting
+  }
+
+  state counting {
+    => assign(count, deviceCount) => assign(listHidden, isEmpty) => assign(emptyHidden, hasRows) => idle
+  }
+
+  state idle {
+    openAdd => adding
+    askRemove => assign(target) => assign(targetName, rowName) => confirmingRemove
+  }
+
+  state confirmingRemove {
+    @entry => assign(removeErrorHidden, yes) => action(openRemove)
+    @exit => action(closeRemove)
+    cancel => idle
+    escape => idle
+    backdrop => guard(onBackdrop) => idle
+    confirm => removing
+  }
+
+  state removing {
+    @entry => assign(removeLabel, removingText) => assign(removing, yes)
+    @exit => assign(removeLabel, removeText) => assign(removing, no)
+    invoke(removeDevice) {
+      done => remove(rows, context.target) => action(closeRemove) => counting
+      error => assign(removeError, errorMessage) => assign(removeErrorHidden, no) => confirmingRemove
+    }
+  }
+
+  state adding {
+    @entry => action(resetAddForm) => assign(type, defaultType) => assign(addErrorHidden, yes) => action(openAdd)
+    @exit => assign(busy, no) => action(closeAdd)
+    cancel => idle
+    escape => idle
+    backdrop => guard(onBackdrop) => idle
+
+    machine step {
+      initial state clearing {
+        => guard(hasPicks) => assign(victim, firstPick) => remove(picks, context.victim) => clearing
+        => details
+      }
+
+      state details {
+        @entry => assign(fieldsHidden, no) => assign(stepTwoHidden, yes) => assign(submitLabel, addLabel) => assign(submitHidden, no) => assign(busy, no) => assign(emailHidden, hideEmail) => assign(regionHidden, hideRegion) => assign(passwordHidden, hidePassword) => assign(addressHidden, hideAddress)
+        typeChange => assign(type, inputValue) => assign(emailHidden, hideEmail) => assign(regionHidden, hideRegion) => assign(passwordHidden, hidePassword) => assign(addressHidden, hideAddress)
+        submit => action(preventDefault) => assign(fields, readFields) => checkingDetails
+      }
+
+      state checkingDetails {
+        => guard(missingFields) => assign(addError, missingFields) => assign(addErrorHidden, no) => details
+        => assign(addErrorHidden, yes) => connecting
+      }
+
+      state connecting {
+        @entry => assign(submitLabel, connectingLabel) => assign(busy, yes)
+        invoke(startAdd) {
+          done => assign(message, addMessage) => assign(found, foundDevices) => seedingPicks
+          error => assign(addError, errorMessage) => assign(addErrorHidden, no) => details
+        }
+      }
+
+      state seedingPicks {
+        => guard(hasFound) => append(picks, spawn(pickButton) {
+          selection = firstSelection
+          address = firstAddress
+        }) => assign(found, restFound) => seedingPicks
+        => verifying
+      }
+
+      state verifying {
+        @entry => assign(fieldsHidden, yes) => assign(stepTwoHidden, no) => assign(submitLabel, confirmLabel) => assign(busy, no) => assign(picksHidden, isPickless) => assign(codeHidden, hasPicks) => assign(submitHidden, hasPicks) => assign(codeLabel, codeLabelText)
+        submit => action(preventDefault) => assign(code, readCode) => checkingCode
+        picked => assign(code) => confirming
+      }
+
+      state checkingCode {
+        => guard(missingCode) => assign(addError, missingCode) => assign(addErrorHidden, no) => verifying
+        => assign(addErrorHidden, yes) => confirming
+      }
+
+      state confirming {
+        @entry => assign(submitLabel, verifyingLabel) => assign(busy, yes)
+        invoke(verifyCode) {
+          done => append(rows, spawn(deviceRow) {
+            name = addedName
+            typeLabel = addedTypeLabel
+            href = addedHref
+            removeLabel = addedRemoveLabel
+          }) => action(closeAdd) => counting
+          error => assign(addError, errorMessage) => assign(addErrorHidden, no) => verifying
+        }
+      }
+    }
+  }
+
+  view {
+    <div class="container">
+      <div class="page-header">
+        <h1 class="page-header__title">Devices <span class="page-header__count">{count}</span></h1>
+        <button class="btn btn--primary" on:click={openAdd}>Add Device</button>
+      </div>
+      <div hidden={listHidden}>
+        <table id="device-table" class="device-list">
+          <thead>
+            <tr class="device-list__header"><th>Name</th><th>Type</th><th></th></tr>
+          </thead>
+          <tbody>{rows}</tbody>
+        </table>
+      </div>
+      <div hidden={emptyHidden}>
+        <p class="devices-empty" id="devices-empty">No devices configured.</p>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="add-device-modal" popover="manual" on:click={backdrop}>
+      <div class="modal" role="dialog" aria-labelledby="add-device-modal-title">
+        <div class="modal__header">
+          <h2 class="modal__title" id="add-device-modal-title">Add Device</h2>
+          <button class="modal__close" aria-label="Close" on:click={cancel}>×</button>
+        </div>
+        <div class="modal__body">
+          <form id="add-device-form" on:submit={submit}>
+            <div id="add-step-1" hidden={fieldsHidden}>
+              <div class="modal__field">
+                <label class="modal__label" for="device-name">Name</label>
+                <input class="modal__input" id="device-name" name="name" placeholder="My Boox" autocomplete="off">
+              </div>
+              <div class="modal__field">
+                <label class="modal__label" for="device-type">Type</label>
+                <select class="modal__select" id="device-type" name="type" on:change={typeChange}>
+                  <option value="boox">Boox</option>
+                  <option value="crosspoint">CrossPoint</option>
+                  <option value="xteink">Xteink</option>
+                </select>
+              </div>
+              <div class="modal__field" hidden={emailHidden}>
+                <label class="modal__label" for="device-email">Email</label>
+                <input class="modal__input" id="device-email" name="email" type="email" autocomplete="off">
+              </div>
+              <div class="modal__field" hidden={regionHidden}>
+                <label class="modal__label" for="device-region">Region</label>
+                <select class="modal__select" id="device-region" name="region">
+                  <option value="us">US</option>
+                  <option value="eu">EU</option>
+                  <option value="cn">CN</option>
+                </select>
+              </div>
+              <div class="modal__field" hidden={passwordHidden}>
+                <label class="modal__label" for="device-password">Password</label>
+                <input class="modal__input" id="device-password" name="password" type="password">
+              </div>
+              <div class="modal__field" hidden={addressHidden}>
+                <label class="modal__label" for="device-ip">IP Address <span class="modal__hint">(optional — leave blank to auto-discover)</span></label>
+                <input class="modal__input" id="device-ip" name="ip" placeholder="192.168.1.100" autocomplete="off">
+              </div>
+              <div class="modal__field" hidden={addressHidden}>
+                <label class="modal__label" for="device-port">Port <span class="modal__hint">(optional, default 81)</span></label>
+                <input class="modal__input" id="device-port" name="port" placeholder="81" autocomplete="off">
+              </div>
+            </div>
+            <div id="add-step-2" hidden={stepTwoHidden}>
+              <p class="add-message">{message}</p>
+              <div hidden={picksHidden}>
+                <div class="device-select-list">{picks}</div>
+              </div>
+              <div hidden={codeHidden}>
+                <label class="modal__label" for="device-code">{codeLabel}</label>
+                <input class="modal__input" id="device-code" name="code" autocomplete="off">
+              </div>
+            </div>
+            <p class="modal__error" hidden={addErrorHidden}>{addError}</p>
+          </form>
+        </div>
+        <div class="modal__footer">
+          <button class="btn btn--ghost" on:click={cancel}>Cancel</button>
+          <button type="submit" form="add-device-form" class="btn btn--primary" disabled={busy} hidden={submitHidden}>{submitLabel}</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="remove-device-modal" popover="manual" on:click={backdrop}>
+      <div class="modal" role="dialog" aria-labelledby="remove-device-modal-title">
+        <div class="modal__header">
+          <h2 class="modal__title" id="remove-device-modal-title">Remove Device</h2>
+          <button class="modal__close" aria-label="Close" on:click={cancel}>×</button>
+        </div>
+        <div class="modal__body">
+          <p>Are you sure you want to remove <strong>{targetName}</strong>? This cannot be undone.</p>
+          <p class="modal__error" hidden={removeErrorHidden}>{removeError}</p>
+        </div>
+        <div class="modal__footer">
+          <button class="btn btn--ghost" on:click={cancel}>Cancel</button>
+          <button class="btn btn--danger" disabled={removing} on:click={confirm}>{removeLabel}</button>
+        </div>
+      </div>
+    </div>
+  }
+}

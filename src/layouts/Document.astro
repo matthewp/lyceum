@@ -1,0 +1,36 @@
+---
+// The HTML document every page shares: fonts, styles, and the script that
+// sets the theme (and the other preferences) before the first paint.
+interface Props {
+  title: string;
+  styles: string[];
+  pageClass?: string;
+  bodyClass?: string;
+  /** Pages outside the app are always dark. */
+  fixedTheme?: boolean;
+}
+
+const { title, styles, pageClass = "", bodyClass, fixedTheme = false } = Astro.props;
+
+const boot = fixedTheme
+  ? `document.documentElement.dataset.theme="dark";`
+  : `(function(){var d=document.documentElement;try{d.dataset.theme=localStorage.getItem("theme")||"dark";d.dataset.view=localStorage.getItem("view")||"grid";d.dataset.sidebar=localStorage.getItem("sidebar")||"closed";}catch(e){d.dataset.theme="dark";d.dataset.view="grid";d.dataset.sidebar="closed";}})();`;
+---
+<!DOCTYPE html>
+<html data-page={pageClass || undefined}>
+<head>
+  <meta charset="utf-8">
+  <title>{title}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/png" href="/public/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/public/css/tokens.css">
+  {styles.map((href) => <link rel="stylesheet" href={href}>)}
+  <script is:inline set:html={boot}></script>
+</head>
+<body class={bodyClass}>
+  <slot />
+</body>
+</html>

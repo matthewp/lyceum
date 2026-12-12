@@ -1,0 +1,29 @@
+---
+import Document from "../../layouts/Document.astro";
+import { checkPassword, createSessionCookie } from "../../auth.ts";
+import { redirect } from "../../lib/http.ts";
+
+if (Astro.request.method === "POST") {
+  const body = new URLSearchParams(await Astro.request.text());
+  if (!checkPassword(body.get("password") ?? "")) {
+    return redirect(`/app/login?error=${encodeURIComponent("Wrong password.")}`);
+  }
+  return redirect("/app", { "Set-Cookie": createSessionCookie() });
+}
+
+const error = Astro.url.searchParams.get("error");
+---
+<Document title="Lyceum - Sign In" pageClass="login-page" bodyClass="login-page" styles={["/public/css/base.css", "/public/css/layout.css", "/public/css/forms.css"]}>
+  <div id="app">
+    <div class="login-container">
+      <a href="/" class="login-logo"><img src="/public/logo.webp" alt="" class="logo__img login-logo__img">Lyceum</a>
+      <h1 class="login-container__heading">Sign In</h1>
+      <p class="login-container__sub">Enter your password to access your library.</p>
+      <form method="POST" class="login-container__form">
+        <input type="password" name="password" placeholder="Password" required autofocus class="login-container__password">
+        <button type="submit" class="login-container__submit">Sign In</button>
+        {error && <p class="form-error">{error}</p>}
+      </form>
+    </div>
+  </div>
+</Document>

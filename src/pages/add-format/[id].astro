@@ -1,0 +1,42 @@
+---
+import UploadPage from "../../components/UploadPage.astro";
+import { verifySignedUrl } from "../../auth.ts";
+import { storage } from "../../lib/context.ts";
+import { bookId } from "../../lib/book-id.ts";
+import { json, uploadedFile } from "../../lib/http.ts";
+import { logger } from "../../logger.ts";
+import { extname } from "node:path";
+
+const log = logger.child({ module: "upload" });
+
+if (!verifySignedUrl(Astro.url.pathname, Astro.url.searchParams.get("expires") ?? "", Astro.url.searchParams.get("sig") ?? "")) {
+  return json({ error: "Invalid or expired link" }, 403);
+}
+const id = bookId(Astro.params);
+const book = id === null ? null : await storage.getBook(id);
+if (!book) return json({ error: "Book not found" }, 404);
+
+let success: string | undefined;
+let error: string | undefined;
+
+if (Astro.request.method === "POST") {
+  try {
+    const file = await uploadedFile(Astro.request);
+    if (!file) {
+      error = "No file received.";
+      Astro.response.status = 400;
+    } else {
+      await storage.addFormat(book.id, file.filename, file.data);
+      const ext = extname(file.filename).replace(/^\./, "").toUpperCase() || "file";
+      success = `${ext} format added successfully.`;
+    }
+  } catch (e: any) {
+    log.error({ err: e, bookId: book.id }, "Add format failed");
+    error = `Failed: ${e.message}`;
+    Astro.response.status = 500;
+  }
+}
+---
+<UploadPage title="Lyceum - Add Format" heading="Add Format" button="Upload Format →" success={success} error={error}>
+  Adding a new format to <strong class="upload-container__book">{book.title}</strong>
+</UploadPage>

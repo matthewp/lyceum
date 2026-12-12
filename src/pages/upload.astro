@@ -1,0 +1,38 @@
+---
+import UploadPage from "../components/UploadPage.astro";
+import { verifySignedUrl } from "../auth.ts";
+import { storage } from "../lib/context.ts";
+import { json, uploadedFile } from "../lib/http.ts";
+import { logger } from "../logger.ts";
+
+const log = logger.child({ module: "upload" });
+
+if (!verifySignedUrl("/upload", Astro.url.searchParams.get("expires") ?? "", Astro.url.searchParams.get("sig") ?? "")) {
+  return json({ error: "Invalid or expired upload link" }, 403);
+}
+
+let success: string | undefined;
+let error: string | undefined;
+
+if (Astro.request.method === "POST") {
+  let filename: string | undefined;
+  try {
+    const file = await uploadedFile(Astro.request);
+    if (!file) {
+      error = "No file received.";
+      Astro.response.status = 400;
+    } else {
+      filename = file.filename;
+      const result = await storage.addBook(file.filename, file.data);
+      success = `Added "${result.title}" (ID: ${result.book_id})`;
+    }
+  } catch (e: any) {
+    log.error({ err: e, filename }, "Upload failed");
+    error = `Upload failed: ${e.message}`;
+    Astro.response.status = 500;
+  }
+}
+---
+<UploadPage title="Lyceum - Upload Book" heading="Upload a Book" button="Upload →" success={success} error={error}>
+  Add a new book to your library.
+</UploadPage>

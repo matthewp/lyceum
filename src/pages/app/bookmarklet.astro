@@ -1,0 +1,31 @@
+---
+import App from "../../layouts/App.astro";
+import { BookmarkletSend } from "../../machines/bookmarklet.lucy";
+import { urlToEpub } from "../../url-to-epub.ts";
+import { sendToDevice } from "../../devices/index.ts";
+import { json } from "../../lib/http.ts";
+import { logger } from "../../logger.ts";
+
+const log = logger.child({ module: "server" });
+
+// The page sends with a POST to itself: the article, made into an EPUB.
+if (Astro.request.method === "POST") {
+  const { device, url } = await Astro.request.json();
+  try {
+    const { data, filename, title } = await urlToEpub(url);
+    const result = await sendToDevice(device, data, filename);
+    log.info({ device, result }, "Bookmarklet send result");
+    if ("needsRediscovery" in result) return json({ needsRediscovery: true, devices: result.devices });
+    return json({ title });
+  } catch (e: any) {
+    return json({ error: e.message }, 400);
+  }
+}
+
+const deviceName = Astro.url.searchParams.get("device") ?? "";
+const articleUrl = Astro.url.searchParams.get("url") ?? "";
+if (!deviceName || !articleUrl) return json({ error: "Missing device or url" }, 400);
+---
+<App title="Sending to device — Lyceum" nav="devices">
+  <BookmarkletSend deviceName={deviceName} articleUrl={articleUrl} client:load />
+</App>

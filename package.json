@@ -3,19 +3,21 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node --watch src/main.ts",
-    "dev:client": "node scripts/build-client.ts --watch",
-    "build:client": "node scripts/build-client.ts",
-    "start": "node src/main.ts",
+    "dev": "astro dev",
+    "build": "astro build",
+    "start": "node dist/server/entry.mjs",
     "import": "node src/import-main.ts",
     "test": "node --test 'test/**/*.test.ts'"
   },
   "dependencies": {
-    "@matthewp/zebra": "^0.3.1",
+    "@astrojs/node": "^11.2.0",
+    "@lucy/astro": "^0.1.0",
     "@modelcontextprotocol/sdk": "^1.27.1",
     "adm-zip": "^0.5.17",
     "ali-oss": "^6.23.0",
+    "astro": "^7.5.1",
     "better-sqlite3": "^12.8.0",
+    "cookie": "^2.0.2",
     "defuddle": "^0.16.0",
     "epub2": "^3.0.2",
     "fflate": "^0.8.2",
@@ -32,7 +34,6 @@
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^25.4.0",
     "@types/xml2js": "^0.4.14",
-    "esbuild": "^0.28.0",
     "typescript": "^5.9.3"
   }
 }

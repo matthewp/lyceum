@@ -1,0 +1,39 @@
+use './library.js' { goToFilter, showGrid, showTable }
+
+// Read / unread filter. Picking one loads the list with it.
+machine filterSelect {
+  input basePath
+  input allSelected
+  input unreadSelected
+  input readSelected
+
+  initial state ready {
+    change => action(goToFilter)
+  }
+
+  view {
+    <div class="filter-dropdown">
+      <label class="filter-dropdown__label" for="books-filter">Filter:</label>
+      <select class="filter-dropdown__select" id="books-filter" aria-label="Filter books" on:change={change}>
+        <option value="all" selected={allSelected}>All books</option>
+        <option value="unread" selected={unreadSelected}>Unread</option>
+        <option value="read" selected={readSelected}>Read</option>
+      </select>
+    </div>
+  }
+}
+
+// Grid or table. The page's CSS shows the one <html data-view> names.
+machine viewToggle {
+  initial state ready {
+    grid => action(showGrid)
+    table => action(showTable)
+  }
+
+  view {
+    <div class="view-toggle">
+      <button class="view-toggle__btn" data-view="grid" on:click={grid}>Grid</button>
+      <button class="view-toggle__btn" data-view="table" on:click={table}>Table</button>
+    </div>
+  }
+}

@@ -1,0 +1,66 @@
+---
+// The signed-in app: header, sidebar, and the page.
+import Document from "./Document.astro";
+import { AppHeader, SidebarToggle, ThemeToggle } from "../machines/shell.lucy";
+
+type Nav = "library" | "devices" | "settings" | null;
+
+interface Props {
+  title: string;
+  nav: Nav;
+  pageClass?: "cover-wall-page" | "book-detail-page" | "";
+}
+
+const { title, nav, pageClass = "" } = Astro.props;
+
+const styles = [
+  "/public/css/base.css",
+  "/public/css/layout.css",
+  "/public/css/modal.css",
+  "/public/css/book-table.css",
+  "/public/css/forms.css",
+  "/public/css/devices.css",
+  "/public/css/book-detail.css",
+  "/public/css/settings.css",
+];
+
+const items: { href: string; section: Nav; label: string; icon: string }[] = [
+  {
+    href: "/app", section: "library", label: "Library",
+    icon: `<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>`,
+  },
+  {
+    href: "/app/devices", section: "devices", label: "Devices",
+    icon: `<rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>`,
+  },
+  {
+    href: "/app/settings", section: "settings", label: "Settings",
+    icon: `<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>`,
+  },
+];
+---
+<Document title={title} styles={styles} pageClass={pageClass}>
+  <div id="app">
+    <div id="app-root" class={pageClass || undefined}>
+      <AppHeader client:load />
+      <aside class="sidebar" id="sidebar">
+        <nav class="sidebar__nav">
+          {items.map((item) => (
+            <a href={item.href} class:list={["sidebar__item", { "sidebar__item--active": nav === item.section }]}>
+              <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" set:html={item.icon} />
+              {item.label}
+            </a>
+          ))}
+          <ThemeToggle client:load />
+        </nav>
+      </aside>
+      <div class="main-wrap">
+        <SidebarToggle client:load />
+        <div id="page-content">
+          <slot />
+        </div>
+        <footer class="app-footer"></footer>
+      </div>
+    </div>
+  </div>
+</Document>

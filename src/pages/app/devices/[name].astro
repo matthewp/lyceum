@@ -1,0 +1,34 @@
+---
+import App from "../../../layouts/App.astro";
+import { getDevice } from "../../../devices/index.ts";
+import { baseUrl } from "../../../lib/context.ts";
+
+const name = Astro.params.name ?? "";
+const device = getDevice(name);
+if (!device) return new Response("Device not found", { status: 404 });
+
+const typeLabel = device.type.charAt(0).toUpperCase() + device.type.slice(1);
+const ip = device.type === "crosspoint" && device.credentials?.ip ? device.credentials.ip : null;
+const port = ip ? (device.credentials!.port ?? "81") : null;
+// A javascript: link to drag to the bookmarks bar.
+const bookmarklet = `javascript:location.href='${baseUrl}/app/bookmarklet?device=${encodeURIComponent(name)}&url='+encodeURIComponent(location.href)`;
+---
+<App title={`${name} - Lyceum`} nav="devices" pageClass="cover-wall-page">
+  <div class="container">
+    <div class="page-header">
+      <div class="page-header__left">
+        <a href="/app/devices" class="back-link">← Devices</a>
+        <h1 class="page-header__title">{name} <span class="device-type-badge">{typeLabel}</span></h1>
+      </div>
+    </div>
+    {ip && <p class="device-ip">Registered address: <code class="device-ip__addr">{ip}:{port}</code></p>}
+    <section class="device-section">
+      <h2 class="device-section__title">Bookmarklet</h2>
+      <p class="device-section__desc">Drag the button below to your browser's bookmarks bar. Clicking it on any article will send it to this device.</p>
+      <div class="bookmarklet-wrap">
+        <a href={bookmarklet} draggable="true" class="bookmarklet-wrap__link">Send to {name}</a>
+      </div>
+      <p class="bookmarklet-wrap__hint">Drag to your bookmarks bar — don't click here.</p>
+    </section>
+  </div>
+</App>

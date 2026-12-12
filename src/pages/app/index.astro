@@ -1,0 +1,12 @@
+---
+import App from "../../layouts/App.astro";
+import BookList from "../../components/BookList.astro";
+import { storage } from "../../lib/context.ts";
+import { listing, PER_PAGE } from "../../lib/listing.ts";
+
+const { page, readFilter, query } = listing(Astro.url);
+const { books, total } = await storage.listBooks(query);
+---
+<App title="Lyceum - Library" nav="library" pageClass="cover-wall-page">
+  <BookList books={books} total={total} page={page} perPage={PER_PAGE} basePath="/app" pageTitle="Library" readFilter={readFilter} />
+</App>

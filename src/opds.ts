@@ -1,9 +1,8 @@
 import { scryptSync, randomBytes, timingSafeEqual } from "node:crypto";
 import { stateDb } from "./state.ts";
-import { escapeHtml } from "./html.ts";
+import { escapeHtml } from "./escape-html.ts";
 import { logger } from "./logger.ts";
 import type { StorageBackend, BookSummary, CategoryItem } from "./storage/types.ts";
-import type { IncomingMessage } from "node:http";
 
 const log = logger.child({ module: "opds" });
 
@@ -63,8 +62,7 @@ export function setOpdsSettings(opts: { enabled?: boolean; username?: string; pa
 
 // --- OPDS Basic Auth ---
 
-export function verifyOpdsAuth(req: IncomingMessage): boolean {
-  const ip = req.socket.remoteAddress;
+export function verifyOpdsAuth(headers: Headers, ip?: string): boolean {
   const settings = getOpdsSettings();
 
   if (!settings.enabled) {
@@ -76,7 +74,7 @@ export function verifyOpdsAuth(req: IncomingMessage): boolean {
     return false;
   }
 
-  const auth = req.headers.authorization;
+  const auth = headers.get("authorization");
   if (!auth) {
     log.info({ ip }, "OPDS auth rejected: no Authorization header");
     return false;
