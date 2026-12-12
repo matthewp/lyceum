@@ -1,0 +1,91 @@
+/* --- Devices and Settings: one row pattern. Name on the left, state in
+   the middle, actions on the right, a 4px rule between. --- */
+
+.rows { padding: 0 var(--gutter); }
+.rows__flash { padding: var(--space-6) 0 0; }
+
+.row {
+  display: grid;
+  grid-template-columns: 300px 1fr auto;
+  gap: var(--space-8);
+  align-items: center;
+  padding: var(--space-6) 0;
+  border-bottom: var(--line-rule) solid var(--ink);
+}
+.row--top { align-items: start; }
+.row__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  font: var(--font-extrabold) var(--type-row) / 1.1 var(--font-serif);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+a.row__name:hover { color: var(--interactive); }
+.row__desc { margin-top: var(--space-1-5); font-size: 0.875rem; color: var(--ink-2); }
+.row__middle { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2-5); min-width: 0; }
+.row__detail { font: var(--font-semibold) var(--type-label) / 1.3 var(--font-mono); color: var(--ink-2); overflow-wrap: anywhere; }
+.row__actions { display: flex; gap: var(--space-2); }
+
+.row__form { display: grid; gap: var(--space-3); max-width: 34rem; }
+.row__form .btn { justify-self: start; }
+
+/* A setting's fields show while its switch is on; Save shows too when
+   it was on before, so it can be turned off. */
+.setting:not(:has(.switch__input:checked)) .setting__fields { display: none; }
+.setting:not(:has(.switch__input:checked)):not([data-enabled]) .setting__save { display: none; }
+
+.empty-row { padding: var(--space-8) 0; }
+
+@media (max-width: 900px) {
+  .row { grid-template-columns: 1fr; gap: var(--space-4); padding: var(--space-5) 0; }
+}
+
+/* --- The device's page: the bookmarklet to drag --- */
+
+.bookmarklet {
+  display: inline-flex;
+  cursor: grab;
+}
+
+/* --- Upload (Add, Add a format) --- */
+
+.upload { display: grid; gap: var(--space-4); max-width: 34rem; }
+.upload__drop {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: var(--space-2);
+  min-height: 160px;
+  padding: var(--space-6);
+  border: var(--line-control) dashed var(--ink);
+  background: var(--paper-2);
+  text-align: center;
+  cursor: pointer;
+}
+.upload__drop:hover,
+.upload__drop:focus-within { border-color: var(--interactive); border-style: solid; }
+.upload__input { font: var(--font-bold) var(--type-body) / 1.3 var(--font-sans); max-width: 100%; }
+.upload__input::file-selector-button {
+  margin-right: var(--space-3);
+  height: var(--control-sm);
+  padding: 0 var(--space-3);
+  border: var(--line-control) solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font: var(--font-extrabold) var(--type-label) / 1 var(--font-sans);
+  cursor: pointer;
+}
+.upload__hint { font-size: var(--type-label); color: var(--ink-2); }
+.upload .btn { justify-self: start; }
+
+/* --- Sending an article from the bookmarklet --- */
+
+.sending { display: grid; gap: var(--space-4); justify-items: start; max-width: 34rem; }
+.sending__status { font: var(--font-extrabold) var(--type-row) / 1.2 var(--font-serif); }
+.sending__status--success { color: var(--success); }
+.sending__status--error { color: var(--danger); }
+.sending__countdown { color: var(--ink-2); }
+.sending .btn__spinner { display: block; width: 28px; height: 28px; }
+.upload[data-busy="true"] .btn__spinner { display: block; }

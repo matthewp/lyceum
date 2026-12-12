@@ -16,7 +16,7 @@ body {
   flex-direction: column;
   justify-content: center;
   padding: var(--space-20) var(--space-16);
-  border-right: var(--border-1) solid rgba(var(--text-rgb), 0.08);
+  border-right: var(--border-1) solid color-mix(in srgb, var(--ink) 8%, transparent);
 }
 
 .landing-logo {
@@ -27,7 +27,7 @@ body {
   font-size: var(--text-lg);
   font-weight: var(--font-extrabold);
   letter-spacing: var(--tracking-tight);
-  color: rgba(var(--text-rgb), 0.5);
+  color: color-mix(in srgb, var(--ink) 50%, transparent);
   text-decoration: none;
   margin-bottom: var(--space-9);
   transition: color var(--duration-150);
@@ -44,13 +44,13 @@ body {
   font-weight: var(--font-extrabold);
   line-height: var(--leading-none);
   letter-spacing: var(--tracking-tight);
-  color: var(--accent-fill);
+  color: var(--accent);
   margin-bottom: var(--space-8);
 }
 
 .landing__tagline {
   font-size: var(--text-lg);
-  color: rgba(var(--text-rgb), 0.45);
+  color: color-mix(in srgb, var(--ink) 45%, transparent);
   line-height: var(--leading-relaxed);
   max-width: 26.25rem;
   margin-bottom: var(--space-12);
@@ -58,8 +58,8 @@ body {
 
 .landing__cta {
   display: inline-block;
-  background: var(--accent-fill);
-  color: var(--on-accent-fill);
+  background: var(--accent);
+  color: var(--on-accent);
   font-weight: var(--font-bold);
   font-size: var(--text-lg);
   padding: var(--space-4) var(--space-9);
@@ -70,7 +70,7 @@ body {
   align-self: flex-start;
 }
 .landing__cta:hover {
-  background: var(--accent-highlight);
+  background: var(--highlight);
   color: var(--on-inverse);
 }
 
@@ -91,14 +91,14 @@ body {
   font-family: var(--font-serif);
   font-size: var(--text-3xl);
   font-weight: var(--font-extrabold);
-  color: var(--text-strong);
+  color: var(--ink);
   letter-spacing: var(--tracking-tight);
   margin-bottom: var(--space-2-5);
 }
 
 .landing-card__sub {
   font-size: var(--text-md);
-  color: rgba(var(--text-rgb), 0.4);
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
   line-height: var(--leading-relaxed);
   margin-bottom: var(--space-6);
 }
@@ -109,8 +109,8 @@ body {
 }
 
 .landing-card__url {
-  background: rgba(var(--accent-info-rgb), 0.07);
-  border: var(--border-2) solid var(--accent-info);
+  background: color-mix(in srgb, var(--interactive) 7%, transparent);
+  border: var(--border-2) solid var(--interactive);
   border-radius: var(--radius-lg);
   padding: var(--space-4) 5rem var(--space-4) var(--space-5);
   overflow-x: auto;
@@ -118,7 +118,7 @@ body {
 .landing-card__url code {
   font-family: var(--font-mono);
   font-size: var(--text-md);
-  color: var(--accent-info);
+  color: var(--interactive);
 }
 
 .landing-card__copy-btn {
@@ -127,9 +127,9 @@ body {
   top: 50%;
   transform: translateY(-50%);
   background: transparent;
-  border: var(--border-1) solid var(--accent-info);
+  border: var(--border-1) solid var(--interactive);
   border-radius: var(--radius-md);
-  color: var(--accent-info);
+  color: var(--interactive);
   font-family: var(--font-sans);
   font-size: var(--text-xs);
   font-weight: var(--font-semibold);
@@ -139,12 +139,12 @@ body {
   white-space: nowrap;
 }
 .landing-card__copy-btn:hover {
-  background: var(--accent-info);
+  background: var(--interactive);
   color: var(--surface-inverse);
 }
 .landing-card__copy-btn--copied {
-  background: var(--accent-fill);
-  border-color: var(--accent-fill);
+  background: var(--accent);
+  border-color: var(--accent);
   color: var(--surface-inverse);
 }
 
@@ -156,7 +156,7 @@ body {
 }
 .landing__features li {
   font-size: var(--text-md);
-  color: rgba(var(--text-rgb), 0.4);
+  color: color-mix(in srgb, var(--ink) 40%, transparent);
   padding-left: var(--space-5);
   position: relative;
   line-height: var(--leading-snug);
@@ -169,7 +169,7 @@ body {
   width: var(--space-1-5);
   height: var(--space-1-5);
   border-radius: var(--radius-full);
-  background: var(--accent-fill);
+  background: var(--accent);
 }
 
 /* --- Responsive --- */
@@ -181,7 +181,7 @@ body {
   .landing__left {
     padding: var(--space-16) var(--space-8) var(--space-12);
     border-right: none;
-    border-bottom: var(--border-1) solid rgba(var(--text-rgb), 0.08);
+    border-bottom: var(--border-1) solid color-mix(in srgb, var(--ink) 8%, transparent);
   }
   .landing__right {
     padding: var(--space-12) var(--space-8) var(--space-16);

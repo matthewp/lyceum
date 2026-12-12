@@ -1,0 +1,21 @@
+---
+// Pages outside the app (sign in, authorize, signed links): the logo on
+// the masthead, then the page. Always dark.
+import Document from "./Document.astro";
+
+interface Props {
+  title: string;
+  /** More stylesheets, for pages that show a book. */
+  styles?: string[];
+}
+
+const { title, styles = [] } = Astro.props;
+---
+<Document title={title} fixedTheme styles={["/public/css/base.css", "/public/css/controls.css", "/public/css/shell.css", ...styles]}>
+  <header class="masthead masthead--plain">
+    <a href="/" class="brand"><img src="/public/logo.webp" alt="" class="brand__logo">Lyceum</a>
+  </header>
+  <main>
+    <slot />
+  </main>
+</Document>
