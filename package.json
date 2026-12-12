@@ -11,7 +11,9 @@
   },
   "dependencies": {
     "@astrojs/node": "^11.2.0",
-    "@lucy/astro": "^0.1.0",
+    "@lucy/astro": "^0.1.1",
+    "@lucy/liblucy": "^0.11.0",
+    "@lucy/vite": "^0.4.0",
     "@modelcontextprotocol/sdk": "^1.27.1",
     "adm-zip": "^0.5.17",
     "ali-oss": "^6.23.0",
