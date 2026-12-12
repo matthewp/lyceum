@@ -1,0 +1,89 @@
+use './browser.js' { yes, no, stop, trueText, falseText }
+use './shell.js' { isLightTheme, useDark, useLight, lightModeLabel, darkModeLabel, toggleSidebar, pageEvents, isScrolled, focusSearch }
+
+// The sidebar's theme switch. It shows the theme it switches to.
+machine themeToggle {
+  initial state checking {
+    => guard(isLightTheme) => light
+    => dark
+  }
+
+  state dark {
+    @entry => action(useDark) => assign(label, lightModeLabel) => assign(sunHidden, no) => assign(moonHidden, yes)
+    toggle => light
+  }
+
+  state light {
+    @entry => action(useLight) => assign(label, darkModeLabel) => assign(sunHidden, yes) => assign(moonHidden, no)
+    toggle => dark
+  }
+
+  view {
+    <button type="button" class="sidebar__item sidebar__item--button" aria-label="Toggle color theme" on:click={toggle}>
+      <svg hidden={sunHidden} class="sidebar__item-icon sidebar__item-icon--sun" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+      <svg hidden={moonHidden} class="sidebar__item-icon sidebar__item-icon--moon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      <span>{label}</span>
+    </button>
+  }
+}
+
+// The button that slides the sidebar in and out.
+machine sidebarToggle {
+  initial state ready {
+    toggle => action(toggleSidebar)
+  }
+
+  view {
+    <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Toggle sidebar" on:click={toggle}>
+      <svg class="sidebar-toggle__icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect class="sidebar-toggle__icon-tl" x="3" y="3" width="8" height="8" rx="2"></rect><rect class="sidebar-toggle__icon-tr" x="13" y="3" width="8" height="8" rx="2"></rect><rect class="sidebar-toggle__icon-bl" x="3" y="13" width="8" height="8" rx="2"></rect><rect class="sidebar-toggle__icon-br" x="13" y="13" width="8" height="8" rx="2"></rect></svg>
+    </button>
+  }
+}
+
+// The header: search (Ctrl K focuses it), the user menu, and an opaque
+// background once the page scrolls.
+machine appHeader {
+  initial state ready {
+    @entry => assign(events, spawn(pageEvents))
+    scroll => assign(opaque, isScrolled)
+    searchKey => action(focusSearch)
+
+    machine menu {
+    initial state closed {
+      @entry => assign(menuHidden, yes) => assign(menuExpanded, falseText)
+      toggleMenu => action(stop) => open
+    }
+
+    state open {
+      @entry => assign(menuHidden, no) => assign(menuExpanded, trueText)
+      toggleMenu => action(stop) => closed
+      pageClick => closed
+    }
+    }
+  }
+
+  view {
+    <header class="header" data-opaque={opaque}>
+      <div class="header__left">
+        <a href="/app" class="logo"><img src="/public/logo.webp" alt="" class="logo__img">Lyceum</a>
+      </div>
+      <div class="header__right">
+        <form action="/app/search" method="GET" class="search-form">
+          <svg class="search-form__icon" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input type="text" name="q" class="search-form__input" placeholder="Search books...">
+          <kbd class="search-form__kbd">Ctrl K</kbd>
+        </form>
+        <div class="user-menu">
+          <button class="user-menu__btn" id="user-btn" aria-label="User menu" aria-expanded={menuExpanded} on:click={toggleMenu}>
+            <svg class="user-menu__icon" xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          </button>
+          <div class="user-menu__dropdown" id="user-dropdown" hidden={menuHidden}>
+            <form method="POST" action="/app/logout">
+              <button type="submit" class="user-menu__dropdown-item">Sign out</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </header>
+  }
+}

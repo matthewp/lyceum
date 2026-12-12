@@ -1,0 +1,54 @@
+use './browser.js' { yes }
+use './forms.js' { copyText, copyLabel, copiedLabel, copyClass, copiedClass, submitClass, uploadingClass }
+
+// Copies a URL to the clipboard, and says so for two seconds.
+machine copyButton {
+  input text
+
+  initial state idle {
+    @entry => assign(label, copyLabel) => assign(buttonClass, copyClass)
+    copy => copying
+  }
+
+  state copying {
+    invoke(copyText) {
+      done => copied
+      error => idle
+    }
+  }
+
+  state copied {
+    @entry => assign(label, copiedLabel) => assign(buttonClass, copiedClass)
+    delay(2s) => idle
+  }
+
+  view {
+    <button class={buttonClass} aria-label="Copy to clipboard" on:click={copy}>{label}</button>
+  }
+}
+
+// An upload form's button, which spins and can't be pressed twice once the
+// form is sent.
+machine uploadForm {
+  input label
+  input accept
+
+  initial state ready {
+    @entry => assign(buttonClass, submitClass)
+    submit => sending
+  }
+
+  state sending {
+    @entry => assign(buttonClass, uploadingClass) => assign(busy, yes)
+  }
+
+  view {
+    <form method="POST" enctype="multipart/form-data" class="upload-container__form" on:submit={submit}>
+      <label class="file-label">
+        <input type="file" name="book" class="file-label__input" accept={accept} required>
+        <span class="file-label__hint">epub, pdf, mobi, azw3, cbz, txt…</span>
+      </label>
+      <button type="submit" class={buttonClass} disabled={busy}><span class="upload-container__btn-text">{label}</span><span class="upload-container__spinner"></span></button>
+    </form>
+  }
+}

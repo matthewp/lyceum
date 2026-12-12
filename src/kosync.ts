@@ -1,6 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { stateDb } from "./state.ts";
-import type { IncomingMessage } from "node:http";
 
 // --- MD5 helper ---
 
@@ -65,9 +64,9 @@ export function verifyKosyncCredentials(username: string, passwordHash: string):
   return timingSafeEqual(a, b);
 }
 
-export function verifyKosyncAuth(req: IncomingMessage): { ok: boolean; username?: string } {
-  const user = req.headers["x-auth-user"] as string | undefined;
-  const key = req.headers["x-auth-key"] as string | undefined;
+export function verifyKosyncAuth(headers: Headers): { ok: boolean; username?: string } {
+  const user = headers.get("x-auth-user");
+  const key = headers.get("x-auth-key");
   if (!user || !key) return { ok: false };
   if (!verifyKosyncCredentials(user, key)) return { ok: false };
   return { ok: true, username: user };

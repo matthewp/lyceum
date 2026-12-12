@@ -1,0 +1,65 @@
+---
+import App from "../../layouts/App.astro";
+import { getOpdsSettings } from "../../opds.ts";
+import { getKosyncSettings } from "../../kosync.ts";
+import { baseUrl } from "../../lib/context.ts";
+
+const opds = getOpdsSettings();
+const kosync = getKosyncSettings();
+const success = Astro.url.searchParams.get("success");
+const error = Astro.url.searchParams.get("error");
+
+const sections = [
+  {
+    heading: "OPDS Catalog",
+    sub: "Enable OPDS to let e-reader apps browse and download books from your library. Configure a username and password that you'll enter in your reader app.",
+    url: `${baseUrl}/opds/`,
+    action: "/app/settings/opds",
+    enabled: opds.enabled,
+    enabledLabel: "Enable OPDS feeds",
+    username: opds.username ?? "",
+    id: "opds",
+    usernamePlaceholder: "lyceum",
+  },
+  {
+    heading: "KOSync (Reading Progress)",
+    sub: "Enable KOSync to sync reading position across KOReader devices. Configure a username and password that you'll enter in KOReader's progress sync settings.",
+    url: `${baseUrl}/kosync`,
+    action: "/app/settings/kosync",
+    enabled: kosync.enabled,
+    enabledLabel: "Enable KOSync",
+    username: kosync.username ?? "",
+    id: "kosync",
+    usernamePlaceholder: "reader",
+  },
+];
+---
+<App title="Settings - Lyceum" nav="settings" pageClass="cover-wall-page">
+  <main class="main-content settings-page">
+    <h1 class="settings-page__title">Settings</h1>
+    {success && <div class="settings-flash settings-flash--success">{success}</div>}
+    {!success && error && <div class="settings-flash settings-flash--error">{error}</div>}
+    {sections.map((s) => (
+      <section class="settings-section">
+        <h2 class="settings-section__heading">{s.heading}</h2>
+        <p class="settings-section__sub">{s.sub}</p>
+        {s.enabled && <p class="settings-section__url">{s.url}</p>}
+        <form method="POST" action={s.action} class="settings-form">
+          <label class="settings-form__toggle">
+            <input type="checkbox" name="enabled" value="true" checked={s.enabled}>
+            <span class="settings-form__toggle-label">{s.enabledLabel}</span>
+          </label>
+          <div class="settings-form__field">
+            <label class="settings-form__label" for={`${s.id}-username`}>Username</label>
+            <input class="settings-form__input" id={`${s.id}-username`} name="username" type="text" value={s.username} placeholder={s.usernamePlaceholder} autocomplete="off">
+          </div>
+          <div class="settings-form__field">
+            <label class="settings-form__label" for={`${s.id}-password`}>Password</label>
+            <input class="settings-form__input" id={`${s.id}-password`} name="password" type="password" placeholder={s.enabled ? "Leave blank to keep current" : "Set a password"} autocomplete="new-password">
+          </div>
+          <button type="submit" class="settings-form__submit">Save</button>
+        </form>
+      </section>
+    ))}
+  </main>
+</App>

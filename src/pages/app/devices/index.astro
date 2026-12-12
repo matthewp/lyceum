@@ -1,0 +1,10 @@
+---
+import App from "../../../layouts/App.astro";
+import { DeviceManager } from "../../../machines/devices.lucy";
+import { listDevices } from "../../../devices/index.ts";
+
+const devices = listDevices().map(({ name, type }) => ({ name, type }));
+---
+<App title="Devices - Lyceum" nav="devices" pageClass="cover-wall-page">
+  <DeviceManager devices={devices} client:load />
+</App>

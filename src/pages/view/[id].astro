@@ -1,0 +1,61 @@
+---
+// A book's details for an MCP client, behind a signed link. The cover is
+// inline, since the app's cover URLs need a session.
+import Document from "../../layouts/Document.astro";
+import BrandBar from "../../components/BrandBar.astro";
+import { verifySignedUrl } from "../../auth.ts";
+import { storage } from "../../lib/context.ts";
+import { bookId } from "../../lib/book-id.ts";
+import { json } from "../../lib/http.ts";
+import { logger } from "../../logger.ts";
+
+const log = logger.child({ module: "view" });
+
+if (!verifySignedUrl(Astro.url.pathname, Astro.url.searchParams.get("expires") ?? "", Astro.url.searchParams.get("sig") ?? "")) {
+  return json({ error: "Invalid or expired view link" }, 403);
+}
+const id = bookId(Astro.params);
+let book;
+let cover = "";
+try {
+  book = id === null ? null : await storage.getBook(id);
+  if (!book) return json({ error: "Book not found" }, 404);
+  const buf = await storage.getBookCover(book.id);
+  if (buf) cover = `data:image/jpeg;base64,${buf.toString("base64")}`;
+} catch (e: any) {
+  log.error({ err: e, bookId: id }, "View book failed");
+  return json({ error: e.message }, 500);
+}
+
+const pubYear = book.pubdate ? new Date(book.pubdate).getFullYear() : null;
+const year = pubYear && pubYear > 100 ? pubYear : null;
+const languages = (book.languages as string[]) ?? [];
+const tags = (book.tags as string[]) ?? [];
+const formats = (book.formats as string[]) ?? [];
+---
+<Document title={`${book.title} - Lyceum`} fixedTheme bodyClass="book-detail-page mcp-view-page" styles={["/public/css/base.css", "/public/css/book-detail.css"]}>
+  <div class="book-backdrop" style={cover ? `--cover-url: url('${cover}')` : undefined}></div>
+  <BrandBar />
+  <div class="detail-layout detail-layout--mcp">
+    <div class="detail-layout__col-left">
+      {cover ? <img class="detail-layout__cover" src={cover} alt="Cover"> : <div class="detail-layout__no-cover">No Cover</div>}
+      {formats.length > 0 && (
+        <div class="detail-layout__formats">{formats.map((f) => <span class="format-badge">{f}</span>)}</div>
+      )}
+    </div>
+    <div class="detail-layout__col-right">
+      {book.series && <p class="detail-layout__series-label">{book.series}{book.series_index != null ? ` · Book ${book.series_index}` : ""}</p>}
+      <h1 class="detail-layout__title">{book.title}</h1>
+      <p class="detail-layout__author">{((book.authors as string[]) ?? []).join(", ")}</p>
+      {(year || book.publisher || languages.length > 0) && (
+        <p class="detail-layout__meta-row">
+          {year && <span>{year}</span>}
+          {book.publisher && <span>{book.publisher}</span>}
+          {languages.length > 0 && <span>{languages.join(", ")}</span>}
+        </p>
+      )}
+      {tags.length > 0 && <div class="detail-layout__tags">{tags.map((t) => <a class="tag" href="#">{t}</a>)}</div>}
+      {book.comments && <div class="detail-layout__description" set:html={book.comments} />}
+    </div>
+  </div>
+</Document>

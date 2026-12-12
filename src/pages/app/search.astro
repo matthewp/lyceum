@@ -1,0 +1,12 @@
+---
+import App from "../../layouts/App.astro";
+import BookList from "../../components/BookList.astro";
+import { storage } from "../../lib/context.ts";
+
+const q = Astro.url.searchParams.get("q") ?? "";
+const { results, count } = await storage.searchBooks(q, { limit: 100 });
+const title = `Results for “${q}”`;
+---
+<App title={`Search: ${title} - Lyceum`} nav="library" pageClass="cover-wall-page">
+  <BookList books={results} total={count} page={1} perPage={Math.max(count, 1)} basePath={`/app/search?q=${encodeURIComponent(q)}`} pageTitle={title} readFilter="all" filterable={false} />
+</App>

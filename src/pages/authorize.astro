@@ -1,0 +1,60 @@
+---
+// OAuth authorization: the password grants an MCP client access.
+import Document from "../layouts/Document.astro";
+import { checkPassword, createAuthCode } from "../auth.ts";
+import { json } from "../lib/http.ts";
+
+let clientId = Astro.url.searchParams.get("client_id") ?? "";
+let redirectUri = Astro.url.searchParams.get("redirect_uri") ?? "";
+let state = Astro.url.searchParams.get("state") ?? "";
+let error: string | null = null;
+let redirectTo: string | null = null;
+
+if (Astro.request.method === "POST") {
+  const body = new URLSearchParams(await Astro.request.text());
+  clientId = body.get("client_id") ?? "";
+  redirectUri = body.get("redirect_uri") ?? "";
+  state = body.get("state") ?? "";
+  if (!checkPassword(body.get("password") ?? "")) {
+    error = "Wrong password.";
+    Astro.response.status = 401;
+  } else {
+    const code = createAuthCode(clientId, redirectUri);
+    if (!code) return json({ error: "invalid_request" }, 400);
+    const redirect = new URL(redirectUri);
+    redirect.searchParams.set("code", code);
+    if (state) redirect.searchParams.set("state", state);
+    redirectTo = redirect.toString();
+  }
+} else if (Astro.request.method !== "GET") {
+  return json({ error: "Not found" }, 404);
+}
+---
+<Document title={redirectTo ? "Lyceum - Authorized" : "Lyceum - Authorize"} fixedTheme bodyClass="login-page" styles={["/public/css/base.css", "/public/css/forms.css"]}>
+  <div class="login-container">
+    <a href="/" class="login-logo">
+      <img src="/public/logo.webp" alt="" class="logo__img login-logo__img">
+      Lyceum
+    </a>
+    {redirectTo ? (
+      <Fragment>
+        <h1 class="login-container__heading login-container__heading--success">Access<br>Granted.</h1>
+        <p class="login-container__sub">You can close this window and return to your AI assistant.</p>
+        <script is:inline define:vars={{ redirectTo }}>window.location.href = redirectTo;</script>
+      </Fragment>
+    ) : (
+      <Fragment>
+        <h1 class="login-container__heading">Authorize</h1>
+        <p class="login-container__sub"><strong class="login-container__client">{clientId || "An application"}</strong> is requesting access to your library.</p>
+        <form method="POST" class="login-container__form">
+          <input type="hidden" name="client_id" value={clientId}>
+          <input type="hidden" name="redirect_uri" value={redirectUri}>
+          <input type="hidden" name="state" value={state}>
+          <input type="password" name="password" class="login-container__password" placeholder="Password" required autofocus>
+          <button type="submit" class="login-container__submit">Grant Access &rarr;</button>
+          {error && <p class="form-error">{error}</p>}
+        </form>
+      </Fragment>
+    )}
+  </div>
+</Document>
