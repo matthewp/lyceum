@@ -48,53 +48,62 @@ export interface ReadToggleMachine<TContext extends Record<ReadToggleContextKey,
 
 export function createReadToggle<TContext extends Record<ReadToggleContextKey, any> & ReadToggleInput = Record<ReadToggleContextKey, any> & ReadToggleInput, TEvent extends { type: ReadToggleEventName } = { type: ReadToggleEventName }>(options: CreateReadToggleOptions<TContext, TEvent>): ReadToggleMachine<TContext, TEvent>;
 
-export type FormatBadgeState = 'ready';
-export type FormatBadgeEventName = 'pick';
-export interface FormatBadgeInput {
-  name: unknown;
+export type SendButtonState = 'ready' | 'sending' | 'waiting' | 'sent' | 'failed';
+export type SendButtonEventName = 'pick' | 'resend' | 'cancelled';
+export type SendButtonContextKey = 'label' | 'currentClass' | 'busy' | 'statusHidden' | 'found' | 'status';
+export interface SendButtonInput {
+  bookId: unknown;
+  device: unknown;
+  format: unknown;
+  detail: unknown;
+  buttonClass: unknown;
 }
 
-export interface CreateFormatBadgeOptions<TContext extends Record<string, any> & FormatBadgeInput, TEvent extends { type: FormatBadgeEventName }> {
+export interface CreateSendButtonOptions<TContext extends Record<SendButtonContextKey, any> & SendButtonInput, TEvent extends { type: SendButtonEventName }> {
   context: TContext;
-  parent?: { send(event: { type: 'open'; data?: unknown }): void };
+  parent?: { send(event: { type: 'rediscover'; data?: unknown }): void };
 }
 
-export interface FormatBadgeMachine<TContext extends Record<string, any> & FormatBadgeInput, TEvent extends { type: FormatBadgeEventName }> {
-  state: FormatBadgeState;
-  context: TContext;
-  dom: DocumentFragment;
-  nodes: ChildNode[];
-  send(event: TEvent | TEvent['type']): void;
-  subscribe(listener: (machine: FormatBadgeMachine<TContext, TEvent>) => void): () => void;
-  start(): FormatBadgeMachine<TContext, TEvent>;
-  stop(): void;
-}
-
-export function createFormatBadge<TContext extends Record<string, any> & FormatBadgeInput = Record<string, any> & FormatBadgeInput, TEvent extends { type: FormatBadgeEventName } = { type: FormatBadgeEventName }>(options: CreateFormatBadgeOptions<TContext, TEvent>): FormatBadgeMachine<TContext, TEvent>;
-
-export type DeviceButtonState = 'ready';
-export type DeviceButtonEventName = 'pick';
-export interface DeviceButtonInput {
-  name: unknown;
-}
-
-export interface CreateDeviceButtonOptions<TContext extends Record<string, any> & DeviceButtonInput, TEvent extends { type: DeviceButtonEventName }> {
-  context: TContext;
-  parent?: { send(event: { type: 'sendTo'; data?: unknown }): void };
-}
-
-export interface DeviceButtonMachine<TContext extends Record<string, any> & DeviceButtonInput, TEvent extends { type: DeviceButtonEventName }> {
-  state: DeviceButtonState;
+export interface SendButtonMachine<TContext extends Record<SendButtonContextKey, any> & SendButtonInput, TEvent extends { type: SendButtonEventName }> {
+  state: SendButtonState;
   context: TContext;
   dom: DocumentFragment;
   nodes: ChildNode[];
   send(event: TEvent | TEvent['type']): void;
-  subscribe(listener: (machine: DeviceButtonMachine<TContext, TEvent>) => void): () => void;
-  start(): DeviceButtonMachine<TContext, TEvent>;
+  subscribe(listener: (machine: SendButtonMachine<TContext, TEvent>) => void): () => void;
+  start(): SendButtonMachine<TContext, TEvent>;
   stop(): void;
 }
 
-export function createDeviceButton<TContext extends Record<string, any> & DeviceButtonInput = Record<string, any> & DeviceButtonInput, TEvent extends { type: DeviceButtonEventName } = { type: DeviceButtonEventName }>(options: CreateDeviceButtonOptions<TContext, TEvent>): DeviceButtonMachine<TContext, TEvent>;
+export function createSendButton<TContext extends Record<SendButtonContextKey, any> & SendButtonInput = Record<SendButtonContextKey, any> & SendButtonInput, TEvent extends { type: SendButtonEventName } = { type: SendButtonEventName }>(options: CreateSendButtonOptions<TContext, TEvent>): SendButtonMachine<TContext, TEvent>;
+
+export type FileRowState = 'ready';
+export type FileRowEventName = 'remove';
+export type FileRowContextKey = 'removeLabel';
+export interface FileRowInput {
+  name: unknown;
+  size: unknown;
+  href: unknown;
+  filename: unknown;
+}
+
+export interface CreateFileRowOptions<TContext extends Record<FileRowContextKey, any> & FileRowInput, TEvent extends { type: FileRowEventName }> {
+  context: TContext;
+  parent?: { send(event: { type: 'askRemove'; data?: unknown }): void };
+}
+
+export interface FileRowMachine<TContext extends Record<FileRowContextKey, any> & FileRowInput, TEvent extends { type: FileRowEventName }> {
+  state: FileRowState;
+  context: TContext;
+  dom: DocumentFragment;
+  nodes: ChildNode[];
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: FileRowMachine<TContext, TEvent>) => void): () => void;
+  start(): FileRowMachine<TContext, TEvent>;
+  stop(): void;
+}
+
+export function createFileRow<TContext extends Record<FileRowContextKey, any> & FileRowInput = Record<FileRowContextKey, any> & FileRowInput, TEvent extends { type: FileRowEventName } = { type: FileRowEventName }>(options: CreateFileRowOptions<TContext, TEvent>): FileRowMachine<TContext, TEvent>;
 
 export type AddressButtonState = 'ready';
 export type AddressButtonEventName = 'pick';
@@ -148,7 +157,7 @@ export function createConvertOption<TContext extends Record<string, any> & Conve
 
 export type ConvertControlState = 'seeding' | 'closed' | 'open' | 'converting' | 'checking' | 'failed';
 export type ConvertControlEventName = 'toggle' | 'menuClick' | 'pageClick' | 'convert';
-export type ConvertControlContextKey = 'options' | 'formats' | 'clicks' | 'buttonClass' | 'menuClass' | 'expanded' | 'busy' | 'target' | 'empty';
+export type ConvertControlContextKey = 'options' | 'formats' | 'clicks' | 'buttonClass' | 'listClass' | 'expanded' | 'busy' | 'target' | 'empty';
 export interface ConvertControlInput {
   bookId: unknown;
   formats: unknown;
@@ -172,47 +181,48 @@ export interface ConvertControlMachine<TContext extends Record<ConvertControlCon
 
 export function createConvertControl<TContext extends Record<ConvertControlContextKey, any> & ConvertControlInput = Record<ConvertControlContextKey, any> & ConvertControlInput, TEvent extends { type: ConvertControlEventName } = { type: ConvertControlEventName }>(options: CreateConvertControlOptions<TContext, TEvent>): ConvertControlMachine<TContext, TEvent>;
 
-export type BookFormatsState = 'seeding' | 'closed' | 'modal.resetting' | 'modal.actions' | 'modal.sending' | 'modal.seedingAddresses' | 'modal.rediscovering' | 'modal.updatingAddress' | 'modal.clearing' | 'modal.confirming' | 'modal.removing';
-export type BookFormatsEventName = 'open' | 'converted' | 'close' | 'escape' | 'backdrop' | 'sendTo' | 'askRemove' | 'pickAddress' | 'cancel' | 'confirm';
-export type BookFormatsContextKey = 'badges' | 'formats' | 'deviceButtons' | 'devices' | 'converters' | 'convertable' | 'keys' | 'removeLabel' | 'current' | 'format' | 'statusHidden' | 'downloadHref' | 'downloadName' | 'victim' | 'addresses' | 'actionsHidden' | 'confirmHidden' | 'rediscoverHidden' | 'closeHidden' | 'device' | 'status' | 'statusClass' | 'found' | 'rediscoverMessage' | 'rediscoverErrorHidden' | 'picked' | 'rediscoverError' | 'removing';
-export interface BookFormatsInput {
+export type BookActionsState = 'seeding' | 'ready' | 'confirmingRemove' | 'removing' | 'seedingAddresses' | 'rediscovering' | 'updatingAddress' | 'clearing';
+export type BookActionsEventName = 'askRemove' | 'rediscover' | 'converted' | 'cancel' | 'escape' | 'backdrop' | 'confirm' | 'pickAddress';
+export type BookActionsContextKey = 'senders' | 'devices' | 'fileRows' | 'files' | 'converters' | 'convertable' | 'keys' | 'removeLabel' | 'target' | 'targetName' | 'sender' | 'device' | 'found' | 'rediscoverMessage' | 'removeErrorHidden' | 'removing' | 'removeError' | 'addresses' | 'rediscoverErrorHidden' | 'picked' | 'rediscoverError' | 'victim';
+export interface BookActionsInput {
   bookId: unknown;
-  formats: unknown;
   devices: unknown;
+  files: unknown;
   convertable: unknown;
+  addFormatHref: unknown;
 }
 
-export interface CreateBookFormatsOptions<TContext extends Record<BookFormatsContextKey, any> & BookFormatsInput, TEvent extends { type: BookFormatsEventName }> {
+export interface CreateBookActionsOptions<TContext extends Record<BookActionsContextKey, any> & BookActionsInput, TEvent extends { type: BookActionsEventName }> {
   context: TContext;
   hydrate: ParentNode;
 }
 
-export interface BookFormatsMachine<TContext extends Record<BookFormatsContextKey, any> & BookFormatsInput, TEvent extends { type: BookFormatsEventName }> {
-  state: BookFormatsState;
+export interface BookActionsMachine<TContext extends Record<BookActionsContextKey, any> & BookActionsInput, TEvent extends { type: BookActionsEventName }> {
+  state: BookActionsState;
   context: TContext;
   nodes: ChildNode[];
   send(event: TEvent | TEvent['type']): void;
-  subscribe(listener: (machine: BookFormatsMachine<TContext, TEvent>) => void): () => void;
-  start(): BookFormatsMachine<TContext, TEvent>;
+  subscribe(listener: (machine: BookActionsMachine<TContext, TEvent>) => void): () => void;
+  start(): BookActionsMachine<TContext, TEvent>;
   stop(): void;
 }
 
-export function createBookFormats<TContext extends Record<BookFormatsContextKey, any> & BookFormatsInput = Record<BookFormatsContextKey, any> & BookFormatsInput, TEvent extends { type: BookFormatsEventName } = { type: BookFormatsEventName }>(options: CreateBookFormatsOptions<TContext, TEvent>): BookFormatsMachine<TContext, TEvent>;
+export function createBookActions<TContext extends Record<BookActionsContextKey, any> & BookActionsInput = Record<BookActionsContextKey, any> & BookActionsInput, TEvent extends { type: BookActionsEventName } = { type: BookActionsEventName }>(options: CreateBookActionsOptions<TContext, TEvent>): BookActionsMachine<TContext, TEvent>;
 
 // Each machine with a view as a component: its props are its context.
 export type RatingProps = Partial<Record<RatingContextKey, unknown>> & RatingInput;
 export declare const Rating: (props: RatingProps) => unknown;
 export type ReadToggleProps = Partial<Record<ReadToggleContextKey, unknown>> & ReadToggleInput;
 export declare const ReadToggle: (props: ReadToggleProps) => unknown;
-export type FormatBadgeProps = Record<string, unknown> & FormatBadgeInput;
-export declare const FormatBadge: (props: FormatBadgeProps) => unknown;
-export type DeviceButtonProps = Record<string, unknown> & DeviceButtonInput;
-export declare const DeviceButton: (props: DeviceButtonProps) => unknown;
+export type SendButtonProps = Partial<Record<SendButtonContextKey, unknown>> & SendButtonInput;
+export declare const SendButton: (props: SendButtonProps) => unknown;
+export type FileRowProps = Partial<Record<FileRowContextKey, unknown>> & FileRowInput;
+export declare const FileRow: (props: FileRowProps) => unknown;
 export type AddressButtonProps = Record<string, unknown> & AddressButtonInput;
 export declare const AddressButton: (props: AddressButtonProps) => unknown;
 export type ConvertOptionProps = Record<string, unknown> & ConvertOptionInput;
 export declare const ConvertOption: (props: ConvertOptionProps) => unknown;
 export type ConvertControlProps = Partial<Record<ConvertControlContextKey, unknown>> & ConvertControlInput;
 export declare const ConvertControl: (props: ConvertControlProps) => unknown;
-export type BookFormatsProps = Partial<Record<BookFormatsContextKey, unknown>> & BookFormatsInput;
-export declare const BookFormats: (props: BookFormatsProps) => unknown;
+export type BookActionsProps = Partial<Record<BookActionsContextKey, unknown>> & BookActionsInput;
+export declare const BookActions: (props: BookActionsProps) => unknown;
