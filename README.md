@@ -109,6 +109,7 @@ The `convert_book` MCP tool converts a book from one format to another (e.g. EPU
 | `get_view_link` | Get a signed URL to view a book's details page with cover and metadata (expires in 10 minutes) |
 | `get_download_link` | Get a signed download URL for a book file (expires in 5 minutes) |
 | `get_upload_link` | Get a signed URL to upload a book via browser (expires in 10 minutes) |
+| `get_send_file_link` | Get a one-time URL that sends an uploaded file (`curl -T file.epub`) straight to a device, without adding it to the library (expires in 10 minutes) |
 | `get_add_format_link` | Get a signed URL to upload an additional format to an existing book (expires in 10 minutes) |
 | `set_metadata` | Update metadata fields on a book (title, authors, tags, series, etc.) |
 | `set_cover` | Set a book's cover image from a URL |
