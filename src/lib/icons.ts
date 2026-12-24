@@ -19,6 +19,7 @@ export const icons = {
   back: `<path d="M19 12H5M11 6l-6 6 6 6"/>`,
   covers: `<rect x="4" y="4" width="6" height="6"/><rect x="14" y="4" width="6" height="6"/><rect x="4" y="14" width="6" height="6"/><rect x="14" y="14" width="6" height="6"/>`,
   table: `<path d="M4 6h16M4 12h16M4 18h16"/>`,
+  refresh: `<path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/>`,
 } as const;
 
 export type IconName = keyof typeof icons;

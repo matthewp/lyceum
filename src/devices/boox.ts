@@ -1,7 +1,8 @@
 import crypto from "node:crypto";
 import OSS from "ali-oss";
 import { logger as root } from "../logger.ts";
-import type { DeviceProvider, DeviceInfo } from "./index.ts";
+import { DeviceAuthError, isAuthStatus } from "./errors.ts";
+import type { DeviceProvider, DeviceInfo, DeviceCheck } from "./index.ts";
 
 const log = root.child({ module: "boox" });
 
@@ -46,6 +47,11 @@ async function booxFetch(
   if (!res.ok) {
     const body = await res.text();
     log.error({ method: opts.method ?? "GET", path, status: res.status }, "Request failed");
+    // With a token, a refusal means the sign-in has expired. (Without one,
+    // it's a wrong code or address, which is the person's to fix.)
+    if (token && isAuthStatus(res.status)) {
+      throw new DeviceAuthError(`Boox sign-in expired (${res.status}): ${body}`, res.status);
+    }
     throw new Error(`Boox API error (${res.status}): ${body}`);
   }
   return res.json();
@@ -92,6 +98,20 @@ export class BooxProvider implements DeviceProvider {
       type: "boox",
       credentials: { token, uid, email, region },
     };
+  }
+
+  /** Whether the saved token still works: the cheapest call that needs it. */
+  async check(device: DeviceInfo, signal: AbortSignal): Promise<DeviceCheck> {
+    const { token, region } = device.credentials;
+    if (!token) throw new DeviceAuthError("Boox device has no saved sign-in", 401);
+    await booxFetch(apiHost(region), "/api/1/users/me", { signal }, token);
+    return { account: true };
+  }
+
+  /** What signing in again starts from: the saved email and region. */
+  reconnectParams(device: DeviceInfo): Record<string, string> {
+    const { email, region } = device.credentials;
+    return { ...(email ? { email } : {}), ...(region ? { region } : {}) };
   }
 
   async sendFile(device: DeviceInfo, file: Buffer, filename: string): Promise<void> {
@@ -207,6 +227,9 @@ export class BooxProvider implements DeviceProvider {
     if (!bulkRes.ok) {
       const body = await bulkRes.text();
       log.error({ status: bulkRes.status }, "Sync Gateway _bulk_docs failed");
+      if (isAuthStatus(bulkRes.status)) {
+        throw new DeviceAuthError(`Boox sign-in expired (${bulkRes.status}): ${body}`, bulkRes.status);
+      }
       throw new Error(`Sync Gateway _bulk_docs failed (${bulkRes.status}): ${body}`);
     }
 

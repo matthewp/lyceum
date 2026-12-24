@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
-import { sendToDevice } from "../../../../devices/index.ts";
+import { DeviceAuthError, sendToDevice } from "../../../../devices/index.ts";
+import { reconnectHref } from "../../../../lib/device-summary.ts";
 import { bookFilename } from "../../../../book-filename.ts";
 import { storage } from "../../../../lib/context.ts";
 import { bookId } from "../../../../lib/book-id.ts";
@@ -31,6 +32,10 @@ export const POST: APIRoute = async ({ params, request }) => {
     log.info({ device: deviceName, result }, "Send to device result");
     return json(result);
   } catch (e: any) {
+    if (e instanceof DeviceAuthError) {
+      log.warn({ device: deviceName }, "Send failed: sign-in expired");
+      return json({ error: e.message, reconnect: reconnectHref(deviceName) }, 401);
+    }
     log.error({ device: deviceName, err: e.message }, "Send to device error");
     return json({ error: e.message }, 500);
   }

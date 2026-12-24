@@ -25,6 +25,18 @@ CREATE TABLE IF NOT EXISTS devices (
   credentials TEXT NOT NULL
 );
 
+-- How a device has been doing: its last send, and whether its cloud
+-- sign-in was found expired. A row appears on the first send or check.
+CREATE TABLE IF NOT EXISTS device_status (
+  device_id TEXT PRIMARY KEY REFERENCES devices(id) ON DELETE CASCADE,
+  last_send_at INTEGER,
+  last_send_ok INTEGER,
+  last_send_error TEXT,
+  last_send_file TEXT,
+  auth_expired_at INTEGER,
+  auth_error TEXT
+);
+
 CREATE TABLE IF NOT EXISTS opds_settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL

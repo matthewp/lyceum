@@ -76,7 +76,7 @@ export function createSendOption<TContext extends Record<SendOptionContextKey, a
 
 export type SendButtonState = 'seeding' | 'ready' | 'open' | 'sending' | 'waiting' | 'sent' | 'failed';
 export type SendButtonEventName = 'pick' | 'escape' | 'pageClick' | 'choose' | 'resend' | 'cancelled';
-export type SendButtonContextKey = 'options' | 'choices' | 'menuKey' | 'popup' | 'expanded' | 'listClass' | 'clicks' | 'keys' | 'caretHidden' | 'label' | 'currentClass' | 'busy' | 'statusHidden' | 'format' | 'found' | 'status';
+export type SendButtonContextKey = 'options' | 'choices' | 'menuKey' | 'popup' | 'expanded' | 'listClass' | 'clicks' | 'keys' | 'caretHidden' | 'label' | 'currentClass' | 'busy' | 'signInHidden' | 'statusHidden' | 'format' | 'found' | 'status' | 'signIn';
 export interface SendButtonInput {
   bookId: unknown;
   device: unknown;

@@ -1,5 +1,6 @@
 import { logger as root } from "../logger.ts";
-import type { DeviceProvider, DeviceInfo } from "./index.ts";
+import { DeviceAuthError, isAuthStatus } from "./errors.ts";
+import type { DeviceProvider, DeviceInfo, DeviceCheck } from "./index.ts";
 
 const log = root.child({ module: "xteink" });
 
@@ -26,38 +27,86 @@ async function xteinkFetch(
   };
   if (tokens) headers["Authorization"] = `Bearer ${tokens.access_token}`;
 
-  let res = await fetch(`${API_BASE}${path}`, { ...opts, headers });
+  let res = await request(`${API_BASE}${path}`, { ...opts, headers });
 
-  // Auto-refresh on 401
-  if (res.status === 401 && tokens?.refresh_token) {
+  // Auto-refresh on 401. The new tokens go into `tokens`, for the caller to
+  // save; a refresh that fails means signing in again.
+  if (res.status === 401 && tokens) {
+    if (!tokens.refresh_token) throw new DeviceAuthError("Xteink sign-in expired (401)", 401);
     log.info("Access token expired, refreshing");
-    const refreshRes = await fetch(`${API_BASE}/auth/refresh`, {
+    const refreshRes = await request(`${API_BASE}/auth/refresh`, {
       method: "POST",
       headers: { ...HEADERS, Authorization: `Bearer ${tokens.refresh_token}` },
+      signal: opts.signal,
     });
-    if (refreshRes.ok) {
-      const refreshData = await refreshRes.json() as any;
-      if (refreshData.access_token) {
-        tokens.access_token = refreshData.access_token;
-        headers["Authorization"] = `Bearer ${tokens.access_token}`;
-        res = await fetch(`${API_BASE}${path}`, { ...opts, headers });
-      }
+    const refreshData = refreshRes.ok ? await refreshRes.json().catch(() => null) as any : null;
+    if (!refreshData?.access_token) {
+      log.warn({ status: refreshRes.status }, "Token refresh failed");
+      throw new DeviceAuthError(`Xteink sign-in expired (refresh failed, ${refreshRes.status})`, 401);
     }
+    tokens.access_token = refreshData.access_token;
+    if (refreshData.refresh_token) tokens.refresh_token = refreshData.refresh_token;
+    headers["Authorization"] = `Bearer ${tokens.access_token}`;
+    res = await request(`${API_BASE}${path}`, { ...opts, headers });
   }
 
   if (!res.ok) {
     const body = await res.text();
     log.error({ path, status: res.status }, "Request failed");
+    if (tokens && isAuthStatus(res.status)) {
+      throw new DeviceAuthError(`Xteink sign-in expired (${res.status}): ${body}`, res.status);
+    }
     throw new Error(`Xteink API error (${res.status}): ${body}`);
   }
   return res.json();
 }
 
+async function request(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch (e: any) {
+    throw new Error(`Xteink request failed: ${e.cause?.message ?? e.message}`);
+  }
+}
+
+/**
+ * Whether XT Cloud says the device is online, or when it last was, if the
+ * binding entry says so at all. Sends are queued in the cloud, so this is
+ * only ever shown as information, never as a fault.
+ */
+export function bindingPresence(entry: any): { online?: boolean; lastSeen?: number } {
+  if (!entry || typeof entry !== "object") return {};
+  const out: { online?: boolean; lastSeen?: number } = {};
+  for (const key of ["online", "is_online", "isOnline", "online_status", "onlineStatus", "status"]) {
+    const v = entry[key];
+    if (typeof v === "boolean") { out.online = v; break; }
+    if (key !== "status" && (v === 0 || v === 1)) { out.online = v === 1; break; }
+    if (typeof v === "string" && /^(online|offline)$/i.test(v)) { out.online = v.toLowerCase() === "online"; break; }
+  }
+  for (const key of ["last_seen", "lastSeen", "last_online", "last_online_time", "lastOnlineTime", "last_active", "last_active_time", "last_heartbeat", "heartbeat_time"]) {
+    const t = toMillis(entry[key]);
+    if (t) { out.lastSeen = t; break; }
+  }
+  return out;
+}
+
+function toMillis(v: unknown): number | undefined {
+  if (typeof v === "number" && v > 0) return v < 1e12 ? v * 1000 : v;
+  if (typeof v === "string" && v) {
+    if (/^\d+$/.test(v)) return toMillis(Number(v));
+    const t = Date.parse(v);
+    return Number.isNaN(t) ? undefined : t;
+  }
+  return undefined;
+}
+
+let loggedBindingKeys = false;
+
 export class XteinkProvider implements DeviceProvider {
   // In-memory storage for tokens between startAuth and completeAuth
   private pendingTokens = new Map<string, { tokens: TokenSet; devices: any[] }>();
 
-  async startAuth(params: Record<string, string>): Promise<{ message: string }> {
+  async startAuth(params: Record<string, string>): Promise<{ message: string; choices?: string[] }> {
     const email = params.email;
     const password = params.password;
     if (!email || !password) throw new Error("email and password are required");
@@ -90,9 +139,11 @@ export class XteinkProvider implements DeviceProvider {
       };
     }
 
+    const choices = devices.map((d: any) => d.version ? `${d.device_id} (${d.version})` : String(d.device_id));
     if (devices.length === 1) {
       return {
         message: `Logged in. Found 1 device: "${devices[0].device_id}" (${devices[0].version}). Use verify_device with the code "1" to confirm.`,
+        choices,
       };
     }
 
@@ -101,6 +152,7 @@ export class XteinkProvider implements DeviceProvider {
       .join("\n");
     return {
       message: `Logged in. Found ${devices.length} devices:\n${deviceList}\nUse verify_device with the number of the device you want to use.`,
+      choices,
     };
   }
 
@@ -137,6 +189,39 @@ export class XteinkProvider implements DeviceProvider {
     };
   }
 
+  /**
+   * Whether the sign-in still works, by listing the bound devices (which
+   * refreshes the token if it needs it), and whatever the cloud says about
+   * the device being online.
+   */
+  async check(device: DeviceInfo, signal: AbortSignal): Promise<DeviceCheck> {
+    const tokens: TokenSet = {
+      access_token: device.credentials.access_token ?? "",
+      refresh_token: device.credentials.refresh_token ?? "",
+    };
+    try {
+      const result = await xteinkFetch("/api/v1/device/binding", { signal }, tokens);
+      const entries: any[] = Array.isArray(result?.data) ? result.data : [];
+      const entry = entries.find((d) => String(d?.device_id) === String(device.credentials.device_id));
+      if (entry && !loggedBindingKeys) {
+        loggedBindingKeys = true;
+        log.info({ fields: Object.keys(entry) }, "XT Cloud binding entry fields");
+      }
+      const presence = bindingPresence(entry);
+      return {
+        account: true,
+        ...(presence.online !== undefined || presence.lastSeen ? { presence } : {}),
+      };
+    } finally {
+      keepTokens(device, tokens);
+    }
+  }
+
+  reconnectParams(device: DeviceInfo): Record<string, string> {
+    const { email } = device.credentials;
+    return email ? { email } : {};
+  }
+
   async sendFile(device: DeviceInfo, file: Buffer, filename: string): Promise<void> {
     const tokens: TokenSet = {
       access_token: device.credentials.access_token,
@@ -163,10 +248,20 @@ export class XteinkProvider implements DeviceProvider {
     const body = Buffer.concat(parts);
 
     log.info({ bytes: file.length }, "Uploading to Xteink");
+    try {
+      await this.upload(deviceId, boundary, body, filename, file.length, tokens);
+    } finally {
+      // Refreshed tokens go back on the device, for the caller to save.
+      keepTokens(device, tokens);
+    }
+    log.info("Send complete");
+  }
+
+  private async upload(deviceId: string, boundary: string, body: Buffer, filename: string, size: number, tokens: TokenSet): Promise<void> {
     const uploadResult = await xteinkFetch("/api/v1/upload", {
       method: "POST",
       headers: { "Content-Type": `multipart/form-data; boundary=${boundary}` },
-      body,
+      body: body as unknown as BodyInit,
     }, tokens);
 
     if (!uploadResult.download_url) {
@@ -185,14 +280,14 @@ export class XteinkProvider implements DeviceProvider {
         device_id: deviceId,
         file_url: uploadResult.download_url,
         save_path: savePath,
-        size: file.length,
+        size,
         type: "file_transfer",
       }),
     }, tokens);
-
-    // Update stored tokens in case they were refreshed
-    device.credentials.access_token = tokens.access_token;
-
-    log.info("Send complete");
   }
+}
+
+function keepTokens(device: DeviceInfo, tokens: TokenSet) {
+  device.credentials.access_token = tokens.access_token;
+  device.credentials.refresh_token = tokens.refresh_token;
 }

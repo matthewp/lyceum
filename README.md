@@ -118,8 +118,9 @@ The `convert_book` MCP tool converts a book from one format to another (e.g. EPU
 | `remove_format` | Remove specific file formats from a book (e.g. remove MOBI but keep EPUB) |
 | `convert_book` | Convert a book to a different format (e.g. EPUB to MOBI) |
 | `add_device` | Start adding an e-reader device (sends a verification code) |
-| `verify_device` | Complete device setup with the verification code |
-| `list_devices` | List all configured e-reader devices |
+| `verify_device` | Complete device setup (or signing in again) with the verification code or selection |
+| `reconnect_device` | Sign an existing device in again when its sign-in has expired, or find a CrossPoint device on the network again; finish with `verify_device` |
+| `list_devices` | List all configured e-reader devices, with each one's sign-in state, whether it's reachable, and its last send |
 | `remove_device` | Remove a configured device |
 | `send_to_device` | Send a book to an e-reader device |
 | `get_opds_settings` | Get current OPDS catalog settings |
@@ -197,6 +198,18 @@ Before adding a CrossPoint device, put your e-reader into **File Transfer → Co
 1. **Add device**: No credentials needed. Lyceum broadcasts a UDP discovery packet on the local network and lists found devices. If auto-discovery doesn't work (e.g. due to network segmentation), you can provide `{ip, port}` manually.
 2. **Confirm**: Select which device to use by number.
 3. **Send**: Ask your agent to send any book. The file is transferred directly to the device over WebSocket.
+
+### Device status and signing in again
+
+The Devices page (and `list_devices`) shows how each device is doing, as separate things rather than one health light:
+
+- **Sign-in** (Boox, Xteink): *Signed in*, *Sign-in expired* (the cloud refused the saved token and it couldn't be refreshed), or *Couldn't check* (the cloud didn't answer; not a fault in itself).
+- **On the network** (CrossPoint): *Ready to receive* while the device is on its File Transfer screen, otherwise *Not in transfer mode*, which is normal. Xteink shows online or last seen only if XT Cloud reports it; its sends wait in the cloud either way.
+- **Last send**: when the last book or article went, or why it failed.
+
+Checks run when the page opens (a few seconds at most, then cached for a few minutes); **Check again** runs them now. A send that's refused for its sign-in marks the device *Sign-in expired* straight away.
+
+When a sign-in expires, **Sign in again** on the device's page repeats the add steps for that same device, keeping its name and bookmarklet: Boox sends a new code to the saved email, Xteink asks for the password and which device if the account has several. For CrossPoint, **Find device again** looks for it on the network (or takes an address) and updates where it's reached. Agents can do the same with `reconnect_device` then `verify_device`.
 
 Device credentials are persisted to `lyceum.db` so they survive restarts.
 

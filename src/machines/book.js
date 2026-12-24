@@ -35,8 +35,19 @@ export const idleSendClass = (ctx) => `${ctx.buttonClass} btn--wide btn--start`;
 export const busySendClass = (ctx) => `${ctx.buttonClass} btn--wide btn--start btn--busy`;
 export const sentSendClass = () => "btn btn--done btn--wide btn--start";
 
-export const sendBook = (ctx) =>
-  postForm(`/app/book/${ctx.bookId}/send-to-device`, { format: ctx.format, device: ctx.device });
+// A send refused because the sign-in expired says where to sign in again.
+export async function sendBook(ctx) {
+  const res = await fetch(`/app/book/${ctx.bookId}/send-to-device`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ format: ctx.format, device: ctx.device }).toString(),
+  });
+  const data = await res.json();
+  if (data.error) throw Object.assign(new Error(data.error), { reconnect: data.reconnect });
+  return data;
+}
+export const needsSignIn = (ctx, ev) => Boolean(ev.data?.reconnect);
+export const signInHref = (ctx, ev) => ev.data.reconnect;
 export const needsRediscovery = (ctx, ev) => ev.data.needsRediscovery === true;
 export const foundDevices = (ctx, ev) => ev.data.devices ?? [];
 export const unreachableText = (ctx) => `Couldn't reach ${ctx.device}. Put it in transfer mode and try again.`;
