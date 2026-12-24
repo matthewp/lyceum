@@ -6,7 +6,7 @@ body {
 .landing {
   min-height: 100vh;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 
 /* --- Left: title + CTA --- */
@@ -114,7 +114,9 @@ body {
   border: var(--border-2) solid var(--interactive);
   border-radius: var(--radius-lg);
   padding: var(--space-4) 5rem var(--space-4) var(--space-5);
-  overflow-x: auto;
+  /* A long address wraps instead of widening the page on phones. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 .landing-card__url code {
   font-family: var(--font-mono);
@@ -177,7 +179,7 @@ body {
 
 @media (max-width: 900px) {
   .landing {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .landing__left {
     padding: var(--space-16) var(--space-8) var(--space-12);
