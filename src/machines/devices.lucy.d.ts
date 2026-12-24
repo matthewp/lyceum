@@ -6,6 +6,20 @@ export interface DeviceRowInput {
   detail: unknown;
   href: unknown;
   removeLabel: unknown;
+  accountText: unknown;
+  accountClass: unknown;
+  accountHidden: unknown;
+  accountNote: unknown;
+  reachText: unknown;
+  reachClass: unknown;
+  reachHidden: unknown;
+  hint: unknown;
+  hintHidden: unknown;
+  sendText: unknown;
+  sendClass: unknown;
+  reconnectLabel: unknown;
+  reconnectHref: unknown;
+  reconnectHidden: unknown;
 }
 
 export interface CreateDeviceRowOptions<TContext extends Record<string, any> & DeviceRowInput, TEvent extends { type: DeviceRowEventName }> {
@@ -75,6 +89,36 @@ export interface DeviceManagerMachine<TContext extends Record<DeviceManagerConte
 
 export function createDeviceManager<TContext extends Record<DeviceManagerContextKey, any> & DeviceManagerInput = Record<DeviceManagerContextKey, any> & DeviceManagerInput, TEvent extends { type: DeviceManagerEventName } = { type: DeviceManagerEventName }>(options: CreateDeviceManagerOptions<TContext, TEvent>): DeviceManagerMachine<TContext, TEvent>;
 
+export type ReconnectorState = 'starting' | 'closed' | 'open.clearing' | 'open.details' | 'open.checkingDetails' | 'open.connecting' | 'open.seedingPicks' | 'open.verifying' | 'open.checkingCode' | 'open.confirming' | 'open.finished';
+export type ReconnectorEventName = 'reconnect' | 'cancel' | 'escape' | 'backdrop' | 'submit' | 'picked';
+export type ReconnectorContextKey = 'keys' | 'errorHidden' | 'emailHidden' | 'regionHidden' | 'passwordHidden' | 'addressHidden' | 'busy' | 'victim' | 'picks' | 'fieldsHidden' | 'stepTwoHidden' | 'submitLabel' | 'submitHidden' | 'fields' | 'error' | 'message' | 'found' | 'code' | 'picksHidden' | 'codeHidden' | 'codeLabel';
+export interface ReconnectorInput {
+  name: unknown;
+  type: unknown;
+  email: unknown;
+  region: unknown;
+  label: unknown;
+  buttonClass: unknown;
+  startOpen: unknown;
+}
+
+export interface CreateReconnectorOptions<TContext extends Record<ReconnectorContextKey, any> & ReconnectorInput, TEvent extends { type: ReconnectorEventName }> {
+  context: TContext;
+  hydrate: ParentNode;
+}
+
+export interface ReconnectorMachine<TContext extends Record<ReconnectorContextKey, any> & ReconnectorInput, TEvent extends { type: ReconnectorEventName }> {
+  state: ReconnectorState;
+  context: TContext;
+  nodes: ChildNode[];
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: ReconnectorMachine<TContext, TEvent>) => void): () => void;
+  start(): ReconnectorMachine<TContext, TEvent>;
+  stop(): void;
+}
+
+export function createReconnector<TContext extends Record<ReconnectorContextKey, any> & ReconnectorInput = Record<ReconnectorContextKey, any> & ReconnectorInput, TEvent extends { type: ReconnectorEventName } = { type: ReconnectorEventName }>(options: CreateReconnectorOptions<TContext, TEvent>): ReconnectorMachine<TContext, TEvent>;
+
 // Each machine with a view as a component: its props are its context.
 export type DeviceRowProps = Record<string, unknown> & DeviceRowInput;
 export declare const DeviceRow: (props: DeviceRowProps) => unknown;
@@ -82,3 +126,5 @@ export type PickButtonProps = Record<string, unknown> & PickButtonInput;
 export declare const PickButton: (props: PickButtonProps) => unknown;
 export type DeviceManagerProps = Partial<Record<DeviceManagerContextKey, unknown>> & DeviceManagerInput;
 export declare const DeviceManager: (props: DeviceManagerProps) => unknown;
+export type ReconnectorProps = Partial<Record<ReconnectorContextKey, unknown>> & ReconnectorInput;
+export declare const Reconnector: (props: ReconnectorProps) => unknown;

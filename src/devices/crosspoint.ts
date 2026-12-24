@@ -1,6 +1,6 @@
 import { createSocket } from "node:dgram";
 import { logger as root } from "../logger.ts";
-import type { DeviceInfo, DeviceProvider } from "./index.ts";
+import type { DeviceCheck, DeviceInfo, DeviceProvider } from "./index.ts";
 
 const log = root.child({ module: "crosspoint" });
 
@@ -121,6 +121,31 @@ export async function sendViaWebSocket(
   });
 }
 
+/**
+ * Whether the device is taking files right now: its WebSocket only answers
+ * while it's on its File Transfer screen. Connects and closes straight away.
+ */
+export function probeWebSocket(ip: string, port: number, timeoutMs = 3000): Promise<boolean> {
+  return new Promise((resolve) => {
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(`ws://${ip}:${port}/`);
+    } catch {
+      resolve(false);
+      return;
+    }
+    const finish = (ready: boolean) => {
+      clearTimeout(timer);
+      try { ws.close(); } catch { /* already closed */ }
+      resolve(ready);
+    };
+    const timer = setTimeout(() => finish(false), timeoutMs);
+    ws.addEventListener("open", () => finish(true));
+    ws.addEventListener("error", () => finish(false));
+    ws.addEventListener("close", () => finish(false));
+  });
+}
+
 export class CrossPointProvider implements DeviceProvider {
   private pendingDiscovery: Array<{ ip: string; port: number }> | null = null;
 
@@ -179,6 +204,17 @@ export class CrossPointProvider implements DeviceProvider {
       type: "crosspoint",
       credentials: { ip, port: String(port) },
     };
+  }
+
+  async check(device: DeviceInfo, signal: AbortSignal, timeoutMs = 3000): Promise<DeviceCheck> {
+    const ip = device.credentials.ip;
+    const port = parseInt(device.credentials.port ?? "", 10) || DEFAULT_PORT;
+    if (!ip) return { ready: false };
+    return { ready: await probeWebSocket(ip, port, timeoutMs) };
+  }
+
+  reconnectParams(): Record<string, string> {
+    return {};
   }
 
   async sendFile(

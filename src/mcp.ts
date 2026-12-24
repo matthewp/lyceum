@@ -11,6 +11,10 @@ import {
   listDevices,
   removeDevice,
   sendToDevice,
+  reconnectDevice,
+  isReconnecting,
+  deviceStatuses,
+  DeviceAuthError,
 } from "./devices/index.ts";
 import { getOpdsSettings, setOpdsSettings } from "./opds.ts";
 import { getKosyncSettings, setKosyncSettings } from "./kosync.ts";
@@ -429,18 +433,43 @@ export function createMcpServer(storage: StorageBackend, baseUrl: string): McpSe
     }
   });
 
-  server.registerTool("verify_device", {
-    description: "Complete device setup. For Boox/Xteink: provide the verification code or device selection. For CrossPoint: provide selection (e.g. '1') to pick from discovered devices, or omit to confirm a manually-entered device.",
+  server.registerTool("reconnect_device", {
+    description: "Sign an existing device in again when its sign-in has expired (Boox, Xteink), or find a CrossPoint device on the network again. Runs the same first step as add_device for the device that's already there, starting from its saved email and region; then call verify_device with the device's name to finish. The device keeps its name, id and bookmarklet. Boox: params {} (or {email?, region?}); a code is emailed. Xteink: params {password} (email defaults to the saved one); lists the bound devices. CrossPoint: params {} to discover, or {ip, port?}.",
     inputSchema: {
-      name: z.string().describe("The device name used in add_device"),
+      device_name: z.string().describe("Name of the existing device"),
+      params: z.record(z.string(), z.string()).optional().describe("Boox: {email?, region?}. Xteink: {password, email?}. CrossPoint: {} or {ip, port?}."),
+    },
+  }, async ({ device_name, params }) => {
+    try {
+      const result = await reconnectDevice(device_name, params ?? {});
+      let text = result.message;
+      if (result.devices?.length) {
+        text += `\n${result.devices.map((d, i) => `${i + 1}. ${d.ip}:${d.port}`).join("\n")}\nCall verify_device with name "${device_name}" and the selection.`;
+      } else if (result.type === "crosspoint") {
+        text += `\nCall reconnect_device again once it's in transfer mode, or pass {ip, port}.`;
+      }
+      return { content: [{ type: "text", text }] };
+    } catch (e: any) {
+      return { content: [{ type: "text", text: e.message }], isError: true };
+    }
+  });
+
+  server.registerTool("verify_device", {
+    description: "Complete device setup, or signing a device in again after reconnect_device (its credentials are replaced; it keeps its name and id). For Boox/Xteink: provide the verification code or device selection. For CrossPoint: provide selection (e.g. '1') to pick from discovered devices, or omit to confirm a manually-entered device.",
+    inputSchema: {
+      name: z.string().describe("The device name used in add_device or reconnect_device"),
       code: z.string().optional().describe("Verification code (Boox/Xteink) or device selection number (CrossPoint)"),
       selection: z.string().optional().describe("Device selection number for CrossPoint (e.g. '1')"),
     },
   }, async ({ name, code, selection }) => {
     try {
+      const reconnecting = isReconnecting(name);
       const device = await verifyDevice(name, { ...(code ? { code } : {}), ...(selection ? { selection } : {}) });
+      const done = reconnecting
+        ? (device.type === "crosspoint" ? "found again; its address is updated" : "signed in again")
+        : "added successfully";
       return {
-        content: [{ type: "text", text: `Device "${device.name}" (${device.type}) added successfully.` }],
+        content: [{ type: "text", text: `Device "${device.name}" (${device.type}) ${done}.` }],
       };
     } catch (e: any) {
       return {
@@ -451,16 +480,31 @@ export function createMcpServer(storage: StorageBackend, baseUrl: string): McpSe
   });
 
   server.registerTool("list_devices", {
-    description: "List all configured e-reader devices.",
-  }, async () => {
+    description: "List all configured e-reader devices, with how each is doing. account (Boox, Xteink): signed_in, expired (use reconnect_device), or unknown (the check itself failed; message says why). reach: CrossPoint ready (in File Transfer mode) or not_ready (normal when it's not on that screen); Xteink online/offline/seen only if XT Cloud reports it (sends queue, so offline is fine). last_send: when, whether it worked, and the error. Checks are cached for a few minutes; refresh: true checks again.",
+    inputSchema: {
+      refresh: z.boolean().optional().describe("Check each device again now instead of using the last few minutes' result"),
+    },
+  }, async ({ refresh }) => {
     const devices = listDevices();
     if (devices.length === 0) {
       return {
         content: [{ type: "text", text: "No devices configured. Use add_device to set one up." }],
       };
     }
+    const statuses = await deviceStatuses(undefined, { force: refresh === true });
+    const out = devices.map((d) => {
+      const s = statuses.get(d.name) ?? {};
+      return {
+        ...d,
+        ...(s.account ? { account: s.account } : {}),
+        ...(s.reach ? { reach: { state: s.reach.state, ...(s.reach.lastSeen ? { last_seen: new Date(s.reach.lastSeen).toISOString() } : {}) } } : {}),
+        last_send: s.lastSend
+          ? { at: new Date(s.lastSend.at).toISOString(), ok: s.lastSend.ok, ...(s.lastSend.error ? { error: s.lastSend.error } : {}), ...(s.lastSend.file ? { file: s.lastSend.file } : {}) }
+          : null,
+      };
+    });
     return {
-      content: [{ type: "text", text: JSON.stringify(devices, null, 2) }],
+      content: [{ type: "text", text: JSON.stringify(out, null, 2) }],
     };
   });
 
@@ -509,7 +553,7 @@ export function createMcpServer(storage: StorageBackend, baseUrl: string): McpSe
       const result = await sendToDevice(device_name, buf, filename);
       if ("needsRediscovery" in result) {
         const deviceList = result.devices.length > 0
-          ? `Devices found: ${result.devices.map(d => `${d.ip}:${d.port}`).join(", ")}. Update the device IP via the Lyceum UI or use update_device_ip.`
+          ? `Devices found: ${result.devices.map(d => `${d.ip}:${d.port}`).join(", ")}. Use reconnect_device to pick its new address, or the Lyceum UI.`
           : "No CrossPoint devices found on the network. Make sure the device is in transfer mode.";
         throw new Error(`Could not connect to "${device_name}" — its IP address may have changed. ${deviceList}`);
       }
@@ -518,7 +562,7 @@ export function createMcpServer(storage: StorageBackend, baseUrl: string): McpSe
       };
     } catch (e: any) {
       return {
-        content: [{ type: "text", text: e.message }],
+        content: [{ type: "text", text: sendErrorText(e) }],
         isError: true,
       };
     }
@@ -568,15 +612,21 @@ export function createMcpServer(storage: StorageBackend, baseUrl: string): McpSe
       const result = await sendToDevice(device_name, data, filename);
       if ("needsRediscovery" in result) {
         const deviceList = result.devices.length > 0
-          ? `Devices found: ${result.devices.map(d => `${d.ip}:${d.port}`).join(", ")}. Update the device IP via the Lyceum UI.`
+          ? `Devices found: ${result.devices.map(d => `${d.ip}:${d.port}`).join(", ")}. Use reconnect_device to pick its new address, or the Lyceum UI.`
           : "No CrossPoint devices found on the network. Make sure the device is in transfer mode.";
         throw new Error(`Could not connect to "${device_name}" — its IP address may have changed. ${deviceList}`);
       }
       return { content: [{ type: "text", text: `"${title}" sent to "${device_name}".` }] };
     } catch (e) {
-      return { content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true };
+      return { content: [{ type: "text", text: sendErrorText(e) }], isError: true };
     }
   });
 
   return server;
+}
+
+/** A failed send's message; an expired sign-in says how to fix it. */
+function sendErrorText(e: unknown): string {
+  if (e instanceof DeviceAuthError) return `${e.message} Use reconnect_device to sign it in again.`;
+  return e instanceof Error ? e.message : String(e);
 }

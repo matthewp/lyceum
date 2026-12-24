@@ -243,6 +243,7 @@ select.input {
 }
 .status--success { color: var(--success); }
 .status--error { color: var(--danger); }
+.status__link { color: var(--interactive); text-decoration: underline; text-underline-offset: 3px; }
 
 /* --- Dialogs: a popover backdrop with the dialog in it --- */
 

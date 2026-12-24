@@ -3,7 +3,7 @@ use './book.js' {
   currentRating, hoveredStar, pickedRating, saveRating,
   isRead, nowIso, noDate, readClass, unreadClass, readLabel, markReadLabel, toggleRead,
   sendLabel, sendingLabel, sentLabel, idleSendClass, busySendClass, sentSendClass, sendBook,
-  needsRediscovery, foundDevices, unreachableText,
+  needsRediscovery, foundDevices, unreachableText, needsSignIn, signInHref,
   removeFileLabel,
   hasChoices, firstChoiceName, firstChoiceBest, restChoices, hasMenu, sendMenuKey, menuText, notBest, chosenFormat,
   clickedOutside, convertMenuKey,
@@ -131,7 +131,7 @@ machine sendButton {
   }
 
   state ready {
-    @entry => assign(label, sendLabel) => assign(currentClass, idleSendClass) => assign(busy, no)
+    @entry => assign(label, sendLabel) => assign(currentClass, idleSendClass) => assign(busy, no) => assign(signInHidden, yes)
     pick => guard(hasMenu) => open
     pick => assign(statusHidden, yes) => sending
   }
@@ -150,7 +150,8 @@ machine sendButton {
     invoke(sendBook) {
       done => guard(needsRediscovery) => assign(found, foundDevices) => waiting
       done => sent
-      error => assign(status, errorMessage) => failed
+      error => guard(needsSignIn) => assign(status, errorMessage) => assign(signIn, signInHref) => assign(signInHidden, no) => failed
+      error => assign(status, errorMessage) => assign(signInHidden, yes) => failed
     }
   }
 
@@ -182,7 +183,7 @@ machine sendButton {
         <span class="btn__detail">{detail}<span class="send__caret" hidden={caretHidden}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span></span>
       </button>
       <ul class={listClass} role="menu" hidden={caretHidden}>{options}</ul>
-      <p class="status status--error" role="status" hidden={statusHidden}>{status}</p>
+      <p class="status status--error" role="status" hidden={statusHidden}>{status} <a class="status__link" href={signIn} hidden={signInHidden}>Sign in again</a></p>
     </div>
   }
 }

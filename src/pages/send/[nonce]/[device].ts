@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { verifySignedUrl } from "../../../auth.ts";
-import { sendToDevice } from "../../../devices/index.ts";
+import { DeviceAuthError, sendToDevice } from "../../../devices/index.ts";
 import { json } from "../../../lib/http.ts";
 import { parseMultipart } from "../../../multipart.ts";
 import { logger } from "../../../logger.ts";
@@ -62,6 +62,9 @@ const send: APIRoute = async ({ request, url, params }) => {
   } catch (e: any) {
     // A failed send can be tried again with the same link.
     used.delete(sig);
+    if (e instanceof DeviceAuthError) {
+      return json({ error: `${e.message} Use reconnect_device to sign it in again.`, sign_in_expired: true }, 401);
+    }
     log.error({ err: e, device, filename }, "Send failed");
     return json({ error: e.message }, 500);
   }

@@ -1,25 +1,100 @@
 ---
-// A device's page: where it's reached, and its bookmarklet.
+// A device's page: how it's doing (its sign-in, whether it's taking files,
+// its last send), signing in again, where it's reached, and its bookmarklet.
 import App from "../../../layouts/App.astro";
 import PageHead from "../../../components/PageHead.astro";
 import Icon from "../../../components/Icon.astro";
-import { getDevice } from "../../../devices/index.ts";
+import { Reconnector } from "../../../machines/devices.lucy";
+import { deviceStatuses, getDevice } from "../../../devices/index.ts";
 import { baseUrl } from "../../../lib/context.ts";
-import { deviceSummary } from "../../../lib/device-summary.ts";
+import { deviceSummary, statusView } from "../../../lib/device-summary.ts";
 
 const name = Astro.params.name ?? "";
 const device = getDevice(name);
 if (!device) return new Response("Device not found", { status: 404 });
 
 const summary = deviceSummary(device);
+const status = (await deviceStatuses([name])).get(name) ?? {};
+const view = statusView(device.type, name, status);
+const cloud = device.type !== "crosspoint";
+const service = device.type === "boox" ? "Boox" : "XT Cloud";
+const here = `/app/devices/${encodeURIComponent(name)}`;
+
+const accountDesc =
+  status.account?.state === "expired" ? `${service} no longer accepts the saved sign-in, so sends will fail until it signs in again.`
+  : status.account?.state === "unknown" ? `Couldn't reach ${service} to check${view.accountNote ? `: ${view.accountNote}` : "."}`
+  : status.account?.state === "signed_in" ? `${service} accepts the saved sign-in.`
+  : `Not checked yet.`;
+const reachDesc =
+  device.type === "crosspoint"
+    ? (status.reach?.state === "ready" ? "It's on its File Transfer screen, so books go straight to it." : "It only takes files while File Transfer is open on it. Open File Transfer on the device to send to it.")
+    : "Books wait in XT Cloud until it next connects, so being offline is fine.";
+const showReach = device.type === "crosspoint" || !view.reachHidden;
 // A javascript: link to drag to the bookmarks bar.
 const bookmarklet = `javascript:location.href='${baseUrl}/app/bookmarklet?device=${encodeURIComponent(name)}&url='+encodeURIComponent(location.href)`;
+const reconnectProps = {
+  name,
+  type: device.type,
+  email: device.credentials.email ?? "",
+  region: device.credentials.region ?? "",
+  label: view.reconnectLabel,
+  startOpen: Astro.url.searchParams.has("reconnect"),
+};
 ---
 <App title={`${name} - Lyceum`} tab="devices">
   <PageHead title={name} sub={summary.kind}>
+    <form method="post" action="/app/devices/check">
+      <input type="hidden" name="name" value={name}>
+      <input type="hidden" name="back" value={here}>
+      <button type="submit" class="btn check-again" aria-label="Check again" title="Check its sign-in and whether it's taking files"><Icon name="refresh" size={18} /><span class="check-again__label">Check again</span></button>
+    </form>
     <a class="btn" href="/app/devices"><Icon name="back" size={18} />All devices</a>
   </PageHead>
   <div class="rows">
+    {cloud && (
+      <div class="row">
+        <div>
+          <h2 class="row__name">Sign-in</h2>
+          <p class="row__desc">{accountDesc}</p>
+        </div>
+        <div class="row__middle row__middle--stack">
+          <div class="device-status">
+            {status.account
+              ? <span class={view.accountClass}>{view.accountText}</span>
+              : <span class="tag tag--quiet">Not checked</span>}
+          </div>
+          {status.account?.state === "expired" && view.accountNote && <p class="row__desc">{view.accountNote}</p>}
+        </div>
+        <div class="row__actions">
+          <Reconnector {...reconnectProps} buttonClass={`btn btn--small ${view.expired ? "btn--primary" : "btn--secondary"}`} client:load />
+        </div>
+      </div>
+    )}
+    {showReach && (
+      <div class="row">
+        <div>
+          <h2 class="row__name">{device.type === "crosspoint" ? "On the network" : "Device"}</h2>
+          <p class="row__desc">{reachDesc}</p>
+        </div>
+        <div class="row__middle row__middle--stack">
+          <div class="device-status">
+            <span class={view.reachClass}>{view.reachText || "Not checked"}</span>
+          </div>
+        </div>
+        {device.type === "crosspoint" && (
+          <div class="row__actions">
+            <Reconnector {...reconnectProps} buttonClass="btn btn--small btn--secondary" client:load />
+          </div>
+        )}
+      </div>
+    )}
+    <div class="row">
+      <div>
+        <h2 class="row__name">Last send</h2>
+        <p class="row__desc">{status.lastSend?.file ? status.lastSend.file : "Books and articles sent to it show here."}</p>
+      </div>
+      <div class="row__middle"><p class={view.sendClass}>{view.sendText}</p></div>
+    </div>
     <div class="row">
       <div>
         <h2 class="row__name">Reached at</h2>

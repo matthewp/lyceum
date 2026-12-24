@@ -1,10 +1,16 @@
 ---
 import App from "../../../layouts/App.astro";
 import { DeviceManager } from "../../../machines/devices.lucy";
-import { getDevice, listDevices } from "../../../devices/index.ts";
-import { deviceSummary } from "../../../lib/device-summary.ts";
+import { deviceStatuses, getDevice, listDevices } from "../../../devices/index.ts";
+import { deviceSummary, statusView } from "../../../lib/device-summary.ts";
 
-const devices = listDevices().map(({ name }) => deviceSummary(getDevice(name)!));
+// Each device's sign-in and reachability, checked at once (a few seconds
+// at most, then cached for a few minutes), and its last send.
+const statuses = await deviceStatuses();
+const devices = listDevices().map(({ name }) => {
+  const device = getDevice(name)!;
+  return { ...deviceSummary(device), ...statusView(device.type, name, statuses.get(name) ?? {}) };
+});
 ---
 <App title="Devices - Lyceum" tab="devices">
   <DeviceManager devices={devices} client:load />
