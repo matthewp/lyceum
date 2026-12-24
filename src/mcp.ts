@@ -26,10 +26,10 @@ export function createMcpServer(storage: StorageBackend, baseUrl: string): McpSe
   const server = new McpServer({
     name: "lyceum",
     version: "1.0.0",
-    icons: [{
-      src: `${baseUrl}/public/favicon.png`,
-      mimeType: "image/png",
-    }],
+    icons: [
+      { src: `${baseUrl}/public/favicon.png`, mimeType: "image/png", sizes: ["64x64"] },
+      { src: `${baseUrl}/public/icon-512.png`, mimeType: "image/png", sizes: ["512x512"] },
+    ],
   });
 
   server.registerTool("list_books", {

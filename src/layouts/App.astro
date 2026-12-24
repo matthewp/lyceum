@@ -36,7 +36,7 @@ const tabs: { id: Tab; href: string; label: string }[] = [
 ---
 <Document title={title} styles={styles}>
   <header class="masthead">
-    <a href="/app" class="brand"><img src="/public/logo.webp" alt="" class="brand__logo">Lyceum</a>
+    <a href="/app" class="brand"><img src="/public/logo.webp" alt="" class="brand__logo"><span class="wordmark brand__wordmark" role="img" aria-label="Lyceum"></span></a>
     <nav class="tabs" aria-label="Sections">
       {tabs.map((t) => (
         <a href={t.href} class:list={["tabs__tab", { "tabs__tab--current": tab === t.id }]} aria-current={tab === t.id ? "page" : undefined}>{t.label}</a>

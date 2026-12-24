@@ -37,6 +37,7 @@ body {
   height: 2.8125rem;
   display: block;
 }
+.landing-logo__wordmark { height: 2.5rem; }
 
 .landing__title {
   font-family: var(--font-serif);

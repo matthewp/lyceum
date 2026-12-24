@@ -34,3 +34,13 @@ img, svg { display: block; }
 @media (max-width: 700px) {
   :root { --gutter: var(--space-4); }
 }
+
+/* The Lyceum wordmark, drawn in the text colour so it suits either theme.
+   Give it a height; the width follows. */
+.wordmark {
+  display: block;
+  aspect-ratio: 989 / 374;
+  background: currentColor;
+  -webkit-mask: url("/public/wordmark.png") center / contain no-repeat;
+  mask: url("/public/wordmark.png") center / contain no-repeat;
+}
