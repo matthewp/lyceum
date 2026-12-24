@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
+import { randomBytes } from "node:crypto";
 import type { StorageBackend } from "./storage/index.ts";
 import { createSignedUrl } from "./auth.ts";
 import { bookFilename } from "./book-filename.ts";
@@ -538,6 +539,21 @@ export function createMcpServer(storage: StorageBackend, baseUrl: string): McpSe
     } catch (e) {
       return { content: [{ type: "text", text: e instanceof Error ? e.message : String(e) }], isError: true };
     }
+  });
+
+  server.registerTool("get_send_file_link", {
+    description: "Get a one-time link for sending a file (e.g. an EPUB of an article) straight to an e-reader device without adding it to the library. Upload the file to the link yourself, with no browser: `curl -T article.epub \"<link>&filename=article.epub\"` (a raw PUT; a multipart POST with a `file` field also works). The response is JSON: {ok, device, filename}, or {error} (with devices_found when a CrossPoint device's IP has changed). The link works for one successful send and expires in 10 minutes.",
+    inputSchema: {
+      device_name: z.string().describe("Name of the target device"),
+    },
+  }, async ({ device_name }) => {
+    if (!listDevices().some((d) => d.name === device_name)) {
+      return { content: [{ type: "text", text: `Device "${device_name}" not found` }], isError: true };
+    }
+    // The nonce keeps two links made in the same second apart (each works once).
+    const nonce = randomBytes(8).toString("hex");
+    const url = createSignedUrl(baseUrl, `/send/${nonce}/${encodeURIComponent(device_name)}`, 600);
+    return { content: [{ type: "text", text: url }] };
   });
 
   server.registerTool("send_url_to_device", {
