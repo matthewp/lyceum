@@ -20,6 +20,7 @@
   white-space: nowrap;
 }
 .brand__logo { width: 52px; height: 52px; object-fit: contain; }
+.brand__wordmark { height: 48px; }
 
 .tabs {
   display: flex;
@@ -110,6 +111,7 @@
   }
   .brand { padding-left: var(--space-4); padding-right: 0; font-size: 1.625rem; }
   .brand__logo { width: 40px; height: 40px; }
+  .brand__wordmark { height: 36px; }
   .utilities { padding: 0 var(--space-4) 0 0; gap: var(--space-2); }
   .utility,
   .add-button { width: 44px; height: 44px; padding: 0; }

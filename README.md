@@ -1,6 +1,6 @@
 # Lyceum
 
-<img src="public/logo-readme.png" alt="Lyceum" width="200">
+<img src="static/public/logo-readme.png" alt="Lyceum" width="360">
 
 An [MCP](https://modelcontextprotocol.io/) server for querying and managing an ebook library via AI agents. Works with any MCP client — Claude, ChatGPT, Cursor, Claude Code, and others.
 
