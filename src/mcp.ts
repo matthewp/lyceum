@@ -1,3 +1,4 @@
+import { asset } from "./lib/asset.ts";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { randomBytes } from "node:crypto";
@@ -27,8 +28,8 @@ export function createMcpServer(storage: StorageBackend, baseUrl: string): McpSe
     name: "lyceum",
     version: "1.0.0",
     icons: [
-      { src: `${baseUrl}/public/favicon.png`, mimeType: "image/png", sizes: ["64x64"] },
-      { src: `${baseUrl}/public/icon-512.png`, mimeType: "image/png", sizes: ["512x512"] },
+      { src: `${baseUrl}${asset("/public/favicon.png")}`, mimeType: "image/png", sizes: ["64x64"] },
+      { src: `${baseUrl}${asset("/public/icon-512.png")}`, mimeType: "image/png", sizes: ["512x512"] },
     ],
   });
 
