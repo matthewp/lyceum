@@ -1,4 +1,5 @@
 ---
+import { asset } from "../../lib/asset.ts";
 // Shelves, the home page: what's being read (from KOSync), then a few
 // shelves, each a query on the library.
 import App from "../../layouts/App.astro";
@@ -16,7 +17,7 @@ const [{ shelves }, reading] = await Promise.all([homeShelves(storage), booksInP
   {shelves.length === 0 ? (
     <section class="band">
       <div class="empty">
-        <img class="empty__logo" src="/public/logo.webp" alt="">
+        <img class="empty__logo" src={asset("/public/logo.webp")} alt="">
         <h1 class="band__title">Your library is <em>empty</em></h1>
         <p class="empty__text">Add a book to start the first shelf. EPUB, PDF, MOBI, AZW3, CBZ and more.</p>
         <a class="btn btn--primary" href="/app/add"><Icon name="plus" />Add a book</a>

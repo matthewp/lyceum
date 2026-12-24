@@ -1,4 +1,5 @@
 ---
+import { asset } from "../lib/asset.ts";
 // Pages outside the app (sign in, authorize, signed links): the logo on
 // the masthead, then the page. Always dark.
 import Document from "./Document.astro";
@@ -13,7 +14,7 @@ const { title, styles = [] } = Astro.props;
 ---
 <Document title={title} fixedTheme styles={["/public/css/base.css", "/public/css/controls.css", "/public/css/shell.css", ...styles]}>
   <header class="masthead masthead--plain">
-    <a href="/" class="brand"><img src="/public/logo.webp" alt="" class="brand__logo"><span class="wordmark brand__wordmark" role="img" aria-label="Lyceum"></span></a>
+    <a href="/" class="brand"><img src={asset("/public/logo.webp")} alt="" class="brand__logo"><span class="wordmark brand__wordmark" role="img" aria-label="Lyceum"></span></a>
   </header>
   <main>
     <slot />

@@ -9,6 +9,8 @@ interface Props {
   fixedTheme?: boolean;
 }
 
+import { asset } from "../lib/asset.ts";
+
 const { title, styles, bodyClass, fixedTheme = false } = Astro.props;
 
 // The theme chosen (light, dark or system) is kept in localStorage; while
@@ -23,13 +25,14 @@ const boot = fixedTheme
   <meta charset="utf-8">
   <title>{title}</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/png" href="/public/favicon.png">
-  <link rel="apple-touch-icon" href="/public/apple-touch-icon.png">
+  <link rel="icon" type="image/png" href={asset("/public/favicon.png")}>
+  <link rel="apple-touch-icon" href={asset("/public/apple-touch-icon.png")}>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/public/css/tokens.css">
-  {styles.map((href) => <link rel="stylesheet" href={href}>)}
+  <link rel="stylesheet" href={asset("/public/css/tokens.css")}>
+  {styles.map((href) => <link rel="stylesheet" href={asset(href)}>)}
+  <style is:inline set:html={`:root{--wordmark-image:url("${asset("/public/wordmark.png")}")}`}></style>
   <script is:inline set:html={boot}></script>
 </head>
 <body class={bodyClass}>

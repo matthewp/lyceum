@@ -41,6 +41,6 @@ img, svg { display: block; }
   display: block;
   aspect-ratio: 989 / 374;
   background: currentColor;
-  -webkit-mask: url("/public/wordmark.png") center / contain no-repeat;
-  mask: url("/public/wordmark.png") center / contain no-repeat;
+  -webkit-mask: var(--wordmark-image, url("/public/wordmark.png")) center / contain no-repeat;
+  mask: var(--wordmark-image, url("/public/wordmark.png")) center / contain no-repeat;
 }
