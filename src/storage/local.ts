@@ -2,7 +2,7 @@ import { extname } from "node:path";
 import type Database from "better-sqlite3";
 import { openDatabase, bookDirPath, bookFilePath, coverFilePath, insertFts, deleteFts, getOrCreateAuthor, getOrCreateTag, getOrCreateSeries } from "./database.ts";
 import type { FileStore } from "./filestore.ts";
-import type { StorageBackend, BookSummary, BookDetail, CategoryItem, AddBookResult, ListOpts, ReadFilter, CatalogQuery, CatalogSort } from "./types.ts";
+import type { StorageBackend, BookSummary, BookDetail, CategoryItem, SeriesProgress, LibraryStats, AddBookResult, ListOpts, ReadFilter, CatalogQuery, CatalogSort } from "./types.ts";
 
 /** Returns a SQL fragment (prefixed with " AND ..." or "") to filter `b.read_at`. */
 function readFilterSql(filter?: ReadFilter): string {
@@ -277,16 +277,36 @@ export class LocalBackend implements StorageBackend {
     return { books: rows.map(row => this.rowToSummary(row)), total };
   }
 
-  async listSeriesInProgress(limit: number): Promise<CategoryItem[]> {
+  async listSeriesInProgress(limit: number): Promise<SeriesProgress[]> {
     return this.db.prepare(`
-      SELECT s.id, s.name, SUM(b.read_at IS NULL) as count
+      SELECT s.id, s.name, SUM(b.read_at IS NOT NULL) as read, COUNT(b.id) as total
       FROM series s
       JOIN books b ON b.series_id = s.id
       GROUP BY s.id
       HAVING SUM(b.read_at IS NOT NULL) > 0 AND SUM(b.read_at IS NULL) > 0
       ORDER BY MAX(b.read_at) DESC
       LIMIT ?
-    `).all(limit) as CategoryItem[];
+    `).all(limit) as SeriesProgress[];
+  }
+
+  async libraryStats(): Promise<LibraryStats> {
+    const yearStart = `${new Date().getUTCFullYear()}-01-01`;
+    const row = this.db.prepare(`
+      SELECT
+        COUNT(*) AS books,
+        SUM(read_at IS NOT NULL) AS read,
+        SUM(created_at != 'None' AND created_at >= datetime('now', '-30 days')) AS addedLast30Days,
+        SUM(read_at IS NOT NULL AND read_at >= ?) AS readThisYear,
+        (SELECT COUNT(DISTINCT author_id) FROM book_authors) AS authors,
+        (SELECT COUNT(DISTINCT series_id) FROM books WHERE series_id IS NOT NULL) AS series
+      FROM books
+    `).get(yearStart) as Record<string, number | null>;
+    const n = (k: string) => Number(row[k] ?? 0);
+    return {
+      books: n("books"), read: n("read"), unread: n("books") - n("read"),
+      authors: n("authors"), series: n("series"),
+      addedLast30Days: n("addedLast30Days"), readThisYear: n("readThisYear"),
+    };
   }
 
   async getFormatSizes(bookId: number): Promise<Record<string, number>> {

@@ -2,6 +2,7 @@
 // Add a format: upload another file for a book, then back to its page.
 import App from "../../../../layouts/App.astro";
 import PageHead from "../../../../components/PageHead.astro";
+import Icon from "../../../../components/Icon.astro";
 import { UploadForm } from "../../../../machines/forms.lucy";
 import { storage } from "../../../../lib/context.ts";
 import { bookId } from "../../../../lib/book-id.ts";
@@ -33,20 +34,16 @@ if (Astro.request.method === "POST") {
   }
 }
 ---
-<App title={`Add a format to ${book.title} - Lyceum`} tab="catalog">
-  <PageHead title="Add a" accent="format" sub={`Another file for ${book.title}. A file in a format it already has replaces that one.`}>
-    <a class="btn" href={`/app/book/${book.id}`}>Back to the book</a>
-  </PageHead>
-  <div class="rows">
-    <div class="row row--top">
-      <div>
-        <h2 class="row__name">{book.title}</h2>
-        <p class="row__desc">Has {book.formats.length > 0 ? book.formats.join(", ") : "no files yet"}.</p>
+<App title={`Add a format to ${book.title} - Lyceum`} tab="catalog" crumbs={[{ label: "Catalog", href: "/app/catalog" }, { label: book.title, href: `/app/book/${book.id}` }, { label: "Add a format" }]}>
+  <PageHead title="Add a format" sub={`Another file for ${book.title}. A file in a format it already has replaces that one.`} />
+  <div class="stack">
+    {error && <p class="note note--error" role="alert">{error}</p>}
+    <section class="card" aria-labelledby="new-file">
+      <h2 class="card__h" id="new-file"><Icon name="upload" />{book.title}</h2>
+      <p class="setting__desc">Has {book.formats.length > 0 ? book.formats.join(", ") : "no files yet"}.</p>
+      <div class="setting__fields setting__fields--one">
+        <UploadForm label="Add the file" accept={ACCEPT} formClass="upload" client:load />
       </div>
-      <div class="row__form">
-        <UploadForm label="Add the file" accept={ACCEPT} client:load />
-        {error && <p class="note note--error" role="alert">{error}</p>}
-      </div>
-    </div>
+    </section>
   </div>
 </App>

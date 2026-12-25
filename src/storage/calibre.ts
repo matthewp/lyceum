@@ -1,6 +1,6 @@
 import { randomUUID, createHash, randomBytes } from "node:crypto";
 import { logger as root } from "../logger.ts";
-import type { StorageBackend, BookSummary, BookDetail, CategoryItem, AddBookResult, ListOpts, ReadFilter } from "./types.ts";
+import type { StorageBackend, BookSummary, BookDetail, CategoryItem, SeriesProgress, LibraryStats, AddBookResult, ListOpts, ReadFilter } from "./types.ts";
 
 /** Returns a Calibre search expression for the read filter, or "" for "all". */
 function readFilterQuery(filter?: ReadFilter): string {
@@ -297,7 +297,11 @@ export class CalibreBackend implements StorageBackend {
     throw new Error("Not supported by the Calibre backend");
   }
 
-  async listSeriesInProgress(): Promise<CategoryItem[]> {
+  async listSeriesInProgress(): Promise<SeriesProgress[]> {
+    throw new Error("Not supported by the Calibre backend");
+  }
+
+  async libraryStats(): Promise<LibraryStats> {
     throw new Error("Not supported by the Calibre backend");
   }
 

@@ -38,6 +38,27 @@ export interface BookDetail {
   custom_columns: Record<string, { name: string; datatype: string; value: unknown }>;
 }
 
+/** A series and how far through it the reader is. */
+export interface SeriesProgress {
+  id: number;
+  name: string;
+  read: number;
+  total: number;
+}
+
+/** Counts for the Shelves page's stats strip. */
+export interface LibraryStats {
+  books: number;
+  read: number;
+  unread: number;
+  authors: number;
+  series: number;
+  /** Books added in the last 30 days. */
+  addedLast30Days: number;
+  /** Books marked read since 1 January. */
+  readThisYear: number;
+}
+
 export interface CategoryItem {
   id?: number;
   name: string;
@@ -89,7 +110,9 @@ export interface StorageBackend {
   /** The catalog: books matching every facet given. */
   queryBooks(query: CatalogQuery): Promise<{ books: BookSummary[]; total: number }>;
   /** Series with some books read and some not, the most recently read first. */
-  listSeriesInProgress(limit: number): Promise<CategoryItem[]>;
+  listSeriesInProgress(limit: number): Promise<SeriesProgress[]>;
+  /** Counts for the stats strip. */
+  libraryStats(): Promise<LibraryStats>;
   /** Each format's size in bytes. */
   getFormatSizes(bookId: number): Promise<Record<string, number>>;
 

@@ -1,22 +1,24 @@
 ---
-import { asset } from "../lib/asset.ts";
-// Pages outside the app (sign in, authorize, signed links): the logo on
-// the masthead, then the page. Always dark.
+// Pages outside the app (sign in, authorize, signed links): the logo,
+// then the page on the canvas.
 import Document from "./Document.astro";
+import { asset } from "../lib/asset.ts";
 
 interface Props {
   title: string;
-  /** More stylesheets, for pages that show a book. */
+  /** More stylesheets, for pages that show a book or a form. */
   styles?: string[];
+  /** A book's page is wider than a form. */
+  wide?: boolean;
 }
 
-const { title, styles = [] } = Astro.props;
+const { title, styles = [], wide = false } = Astro.props;
 ---
-<Document title={title} fixedTheme styles={["/public/css/base.css", "/public/css/controls.css", "/public/css/shell.css", ...styles]}>
-  <header class="masthead masthead--plain">
-    <a href="/" class="brand"><img src={asset("/public/logo.webp")} alt="" class="brand__logo"><span class="wordmark brand__wordmark" role="img" aria-label="Lyceum"></span></a>
-  </header>
-  <main>
-    <slot />
-  </main>
+<Document title={title} styles={["/public/css/shell.css", ...styles]}>
+  <div class:list={["plain-page", { "plain-page--wide": wide }]}>
+    <a href="/" class="plain-page__brand"><img src={asset("/public/logo.webp")} alt=""><span class="wordmark" role="img" aria-label="Lyceum"></span></a>
+    <main class="plain-page__main">
+      <slot />
+    </main>
+  </div>
 </Document>

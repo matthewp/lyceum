@@ -15,14 +15,16 @@ const error = Astro.url.searchParams.get("error");
 ---
 <Plain title="Sign in - Lyceum">
   <div class="plain">
-    <h1 class="plain__title">Sign <em>in</em></h1>
-    <p class="plain__sub">Enter the password to open your library.</p>
-    <form method="POST" class="plain__form">
+    <div class="plain__head">
+      <h1 class="plain__title">Sign in</h1>
+      <p class="plain__sub">Enter the password to open your library.</p>
+    </div>
+    <form method="POST" class="plain__body">
+      {error && <p class="note note--error" role="alert">{error}</p>}
       <label class="field">
-        <span class="label">Password</span>
+        <span class="field__label">Password</span>
         <input class="input" type="password" name="password" required autofocus autocomplete="current-password">
       </label>
-      {error && <p class="note note--error" role="alert">{error}</p>}
       <button type="submit" class="btn btn--primary">Sign in</button>
     </form>
   </div>

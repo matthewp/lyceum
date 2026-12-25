@@ -1,195 +1,42 @@
-body {
-  min-height: 100vh;
-  background: var(--surface-inverse);
-}
+/* The landing page at /: what Lyceum is, the way in, and the address
+   to give an AI assistant. */
 
-.landing {
-  min-height: 100vh;
+.landing { min-height: 100vh; display: flex; flex-direction: column; }
+.landing__top { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 28px; }
+.landing__top .brand { padding: 0; }
+
+.landing__main {
+  flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-
-/* --- Left: title + CTA --- */
-
-.landing__left {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: var(--space-20) var(--space-16);
-  border-right: var(--border-1) solid color-mix(in srgb, var(--ink) 8%, transparent);
-}
-
-.landing-logo {
-  display: inline-flex;
-  flex-direction: row;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-2-5);
-  font-size: var(--text-lg);
-  font-weight: var(--font-extrabold);
-  letter-spacing: var(--tracking-tight);
-  color: color-mix(in srgb, var(--ink) 50%, transparent);
-  text-decoration: none;
-  margin-bottom: var(--space-9);
-  transition: color var(--duration-150);
+  gap: 56px;
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 40px 28px 72px;
 }
+.landing__mascot { width: 72px; height: 72px; object-fit: contain; margin-bottom: 22px; }
+.landing__title { font: 650 52px/1.04 var(--font); letter-spacing: -.035em; }
+.landing__tagline { max-width: 440px; margin-top: 16px; font-size: 16px; line-height: 1.55; color: var(--g10); }
+.landing__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 28px; }
+.landing__acts .btn { height: 38px; padding: 0 16px; font-size: 14px; }
 
-.landing-logo__img {
-  height: 2.8125rem;
-  display: block;
-}
-.landing-logo__wordmark { height: 2.5rem; }
+.landing .card__text { color: var(--g11); padding-bottom: 6px; }
+.landing__url { padding: 6px 16px 16px; }
+/* A long address wraps instead of widening the page on phones. */
+.copyable--wrap { height: auto; min-height: 34px; padding: 3px 3px 3px 10px; }
+.copyable--wrap .copyable__text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+.landing__features { margin: 0; padding: 0; list-style: none; }
+.landing__features li { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 16px; border-top: 1px solid var(--line); font-size: 13.5px; color: var(--g11); }
+.landing__features svg { color: var(--green); }
 
-.landing__title {
-  font-family: var(--font-serif);
-  font-size: clamp(5rem, 9vw, 9rem);
-  font-weight: var(--font-extrabold);
-  line-height: var(--leading-none);
-  letter-spacing: var(--tracking-tight);
-  color: var(--accent);
-  margin-bottom: var(--space-8);
-}
-
-.landing__tagline {
-  font-size: var(--text-lg);
-  color: color-mix(in srgb, var(--ink) 45%, transparent);
-  line-height: var(--leading-relaxed);
-  max-width: 26.25rem;
-  margin-bottom: var(--space-12);
-}
-
-.landing__cta {
-  display: inline-block;
-  background: var(--accent);
-  color: var(--on-accent);
-  font-weight: var(--font-bold);
-  font-size: var(--text-lg);
-  padding: var(--space-4) var(--space-9);
-  border-radius: var(--radius-lg);
-  text-decoration: none;
-  letter-spacing: var(--tracking-wide);
-  transition: background var(--duration-150), color var(--duration-150);
-  align-self: flex-start;
-}
-.landing__cta:hover {
-  background: var(--highlight);
-  color: var(--on-inverse);
-}
-
-/* --- Right: MCP card --- */
-
-.landing__right {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: var(--space-20) var(--space-16);
-}
-
-.landing-card {
-  max-width: 27.5rem;
-}
-
-.landing-card__heading {
-  font-family: var(--font-serif);
-  font-size: var(--text-3xl);
-  font-weight: var(--font-extrabold);
-  color: var(--ink);
-  letter-spacing: var(--tracking-tight);
-  margin-bottom: var(--space-2-5);
-}
-
-.landing-card__sub {
-  font-size: var(--text-md);
-  color: color-mix(in srgb, var(--ink) 40%, transparent);
-  line-height: var(--leading-relaxed);
-  margin-bottom: var(--space-6);
-}
-
-.landing-card__url-wrap {
-  position: relative;
-  margin-bottom: var(--space-9);
-}
-
-.landing-card__url {
-  background: color-mix(in srgb, var(--interactive) 7%, transparent);
-  border: var(--border-2) solid var(--interactive);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4) 5rem var(--space-4) var(--space-5);
-  /* A long address wraps instead of widening the page on phones. */
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.landing-card__url code {
-  font-family: var(--font-mono);
-  font-size: var(--text-md);
-  color: var(--interactive);
-}
-
-.landing-card__copy-btn {
-  position: absolute;
-  right: var(--space-2-5);
-  top: 50%;
-  transform: translateY(-50%);
-  background: transparent;
-  border: var(--border-1) solid var(--interactive);
-  border-radius: var(--radius-md);
-  color: var(--interactive);
-  font-family: var(--font-sans);
-  font-size: var(--text-xs);
-  font-weight: var(--font-semibold);
-  padding: var(--space-1) var(--space-2-5);
-  cursor: pointer;
-  transition: background var(--duration-150), color var(--duration-150), border-color var(--duration-150);
-  white-space: nowrap;
-}
-.landing-card__copy-btn:hover {
-  background: var(--interactive);
-  color: var(--surface-inverse);
-}
-.landing-card__copy-btn--copied {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--surface-inverse);
-}
-
-.landing__features {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3-5);
-}
-.landing__features li {
-  font-size: var(--text-md);
-  color: color-mix(in srgb, var(--ink) 40%, transparent);
-  padding-left: var(--space-5);
-  position: relative;
-  line-height: var(--leading-snug);
-}
-.landing__features li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0.55em;
-  width: var(--space-1-5);
-  height: var(--space-1-5);
-  border-radius: var(--radius-full);
-  background: var(--accent);
-}
-
-/* --- Responsive --- */
-
-@media (max-width: 900px) {
-  .landing {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .landing__left {
-    padding: var(--space-16) var(--space-8) var(--space-12);
-    border-right: none;
-    border-bottom: var(--border-1) solid color-mix(in srgb, var(--ink) 8%, transparent);
-  }
-  .landing__right {
-    padding: var(--space-12) var(--space-8) var(--space-16);
-  }
-  .landing__title {
-    font-size: clamp(4rem, 14vw, 6rem);
-  }
+@media (max-width: 760px) {
+  .landing__top { height: 56px; padding: 0 16px; }
+  .landing__main { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 24px 16px 40px; align-items: start; align-content: start; }
+  .landing__mascot { width: 56px; height: 56px; margin-bottom: 16px; }
+  .landing__title { font-size: 40px; }
+  .landing__tagline { font-size: 15px; }
+  .landing__acts .btn { height: 44px; flex: 1; }
+  .landing .copyable--wrap { min-height: 44px; }
 }

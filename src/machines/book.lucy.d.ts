@@ -74,64 +74,6 @@ export interface SendOptionMachine<TContext extends Record<SendOptionContextKey,
 
 export function createSendOption<TContext extends Record<SendOptionContextKey, any> & SendOptionInput = Record<SendOptionContextKey, any> & SendOptionInput, TEvent extends { type: SendOptionEventName } = { type: SendOptionEventName }>(options: CreateSendOptionOptions<TContext, TEvent>): SendOptionMachine<TContext, TEvent>;
 
-export type SendButtonState = 'seeding' | 'ready' | 'open' | 'sending' | 'waiting' | 'sent' | 'failed';
-export type SendButtonEventName = 'pick' | 'escape' | 'pageClick' | 'choose' | 'resend' | 'cancelled';
-export type SendButtonContextKey = 'options' | 'choices' | 'menuKey' | 'popup' | 'expanded' | 'listClass' | 'clicks' | 'keys' | 'caretHidden' | 'label' | 'currentClass' | 'busy' | 'signInHidden' | 'statusHidden' | 'format' | 'found' | 'status' | 'signIn';
-export interface SendButtonInput {
-  bookId: unknown;
-  device: unknown;
-  format: unknown;
-  choices: unknown;
-  detail: unknown;
-  buttonClass: unknown;
-}
-
-export interface CreateSendButtonOptions<TContext extends Record<SendButtonContextKey, any> & SendButtonInput, TEvent extends { type: SendButtonEventName }> {
-  context: TContext;
-  parent?: { send(event: { type: 'rediscover'; data?: unknown }): void };
-}
-
-export interface SendButtonMachine<TContext extends Record<SendButtonContextKey, any> & SendButtonInput, TEvent extends { type: SendButtonEventName }> {
-  state: SendButtonState;
-  context: TContext;
-  dom: DocumentFragment;
-  nodes: ChildNode[];
-  send(event: TEvent | TEvent['type']): void;
-  subscribe(listener: (machine: SendButtonMachine<TContext, TEvent>) => void): () => void;
-  start(): SendButtonMachine<TContext, TEvent>;
-  stop(): void;
-}
-
-export function createSendButton<TContext extends Record<SendButtonContextKey, any> & SendButtonInput = Record<SendButtonContextKey, any> & SendButtonInput, TEvent extends { type: SendButtonEventName } = { type: SendButtonEventName }>(options: CreateSendButtonOptions<TContext, TEvent>): SendButtonMachine<TContext, TEvent>;
-
-export type FileRowState = 'ready';
-export type FileRowEventName = 'remove';
-export type FileRowContextKey = 'removeLabel';
-export interface FileRowInput {
-  name: unknown;
-  size: unknown;
-  href: unknown;
-  filename: unknown;
-}
-
-export interface CreateFileRowOptions<TContext extends Record<FileRowContextKey, any> & FileRowInput, TEvent extends { type: FileRowEventName }> {
-  context: TContext;
-  parent?: { send(event: { type: 'askRemove'; data?: unknown }): void };
-}
-
-export interface FileRowMachine<TContext extends Record<FileRowContextKey, any> & FileRowInput, TEvent extends { type: FileRowEventName }> {
-  state: FileRowState;
-  context: TContext;
-  dom: DocumentFragment;
-  nodes: ChildNode[];
-  send(event: TEvent | TEvent['type']): void;
-  subscribe(listener: (machine: FileRowMachine<TContext, TEvent>) => void): () => void;
-  start(): FileRowMachine<TContext, TEvent>;
-  stop(): void;
-}
-
-export function createFileRow<TContext extends Record<FileRowContextKey, any> & FileRowInput = Record<FileRowContextKey, any> & FileRowInput, TEvent extends { type: FileRowEventName } = { type: FileRowEventName }>(options: CreateFileRowOptions<TContext, TEvent>): FileRowMachine<TContext, TEvent>;
-
 export type AddressButtonState = 'ready';
 export type AddressButtonEventName = 'pick';
 export interface AddressButtonInput {
@@ -157,6 +99,62 @@ export interface AddressButtonMachine<TContext extends Record<string, any> & Add
 }
 
 export function createAddressButton<TContext extends Record<string, any> & AddressButtonInput = Record<string, any> & AddressButtonInput, TEvent extends { type: AddressButtonEventName } = { type: AddressButtonEventName }>(options: CreateAddressButtonOptions<TContext, TEvent>): AddressButtonMachine<TContext, TEvent>;
+
+export type SendButtonState = 'seeding' | 'ready' | 'open' | 'sending' | 'clearingAddresses' | 'seedingAddresses' | 'rediscovering' | 'updatingAddress' | 'sent' | 'failed';
+export type SendButtonEventName = 'go' | 'toggle' | 'escape' | 'pageClick' | 'choose' | 'pickAddress' | 'cancel' | 'backdrop';
+export type SendButtonContextKey = 'options' | 'choices' | 'menuKey' | 'wrapClass' | 'caretClass' | 'caretHidden' | 'listClass' | 'expanded' | 'dialogId' | 'statusHidden' | 'signInHidden' | 'clicks' | 'keys' | 'label' | 'currentClass' | 'busy' | 'format' | 'found' | 'status' | 'signIn' | 'victim' | 'addresses' | 'rediscoverMessage' | 'picked' | 'rediscoverErrorHidden' | 'rediscoverError';
+export interface SendButtonInput {
+  bookId: unknown;
+  device: unknown;
+  format: unknown;
+  choices: unknown;
+  look: unknown;
+}
+
+export interface CreateSendButtonOptions<TContext extends Record<SendButtonContextKey, any> & SendButtonInput, TEvent extends { type: SendButtonEventName }> {
+  context: TContext;
+  hydrate: ParentNode;
+}
+
+export interface SendButtonMachine<TContext extends Record<SendButtonContextKey, any> & SendButtonInput, TEvent extends { type: SendButtonEventName }> {
+  state: SendButtonState;
+  context: TContext;
+  nodes: ChildNode[];
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: SendButtonMachine<TContext, TEvent>) => void): () => void;
+  start(): SendButtonMachine<TContext, TEvent>;
+  stop(): void;
+}
+
+export function createSendButton<TContext extends Record<SendButtonContextKey, any> & SendButtonInput = Record<SendButtonContextKey, any> & SendButtonInput, TEvent extends { type: SendButtonEventName } = { type: SendButtonEventName }>(options: CreateSendButtonOptions<TContext, TEvent>): SendButtonMachine<TContext, TEvent>;
+
+export type FileRowState = 'ready';
+export type FileRowEventName = 'remove';
+export type FileRowContextKey = 'removeLabel' | 'downloadLabel';
+export interface FileRowInput {
+  name: unknown;
+  size: unknown;
+  href: unknown;
+  filename: unknown;
+}
+
+export interface CreateFileRowOptions<TContext extends Record<FileRowContextKey, any> & FileRowInput, TEvent extends { type: FileRowEventName }> {
+  context: TContext;
+  parent?: { send(event: { type: 'askRemove'; data?: unknown }): void };
+}
+
+export interface FileRowMachine<TContext extends Record<FileRowContextKey, any> & FileRowInput, TEvent extends { type: FileRowEventName }> {
+  state: FileRowState;
+  context: TContext;
+  dom: DocumentFragment;
+  nodes: ChildNode[];
+  send(event: TEvent | TEvent['type']): void;
+  subscribe(listener: (machine: FileRowMachine<TContext, TEvent>) => void): () => void;
+  start(): FileRowMachine<TContext, TEvent>;
+  stop(): void;
+}
+
+export function createFileRow<TContext extends Record<FileRowContextKey, any> & FileRowInput = Record<FileRowContextKey, any> & FileRowInput, TEvent extends { type: FileRowEventName } = { type: FileRowEventName }>(options: CreateFileRowOptions<TContext, TEvent>): FileRowMachine<TContext, TEvent>;
 
 export type ConvertOptionState = 'ready';
 export type ConvertOptionEventName = 'pick';
@@ -184,7 +182,7 @@ export function createConvertOption<TContext extends Record<string, any> & Conve
 
 export type ConvertControlState = 'seeding' | 'closed' | 'open' | 'converting' | 'checking' | 'failed';
 export type ConvertControlEventName = 'toggle' | 'escape' | 'pageClick' | 'convert';
-export type ConvertControlContextKey = 'options' | 'formats' | 'menuKey' | 'clicks' | 'keys' | 'buttonClass' | 'listClass' | 'expanded' | 'busy' | 'target' | 'empty';
+export type ConvertControlContextKey = 'options' | 'formats' | 'menuKey' | 'clicks' | 'keys' | 'buttonClass' | 'label' | 'listClass' | 'expanded' | 'busy' | 'target' | 'empty';
 export interface ConvertControlInput {
   bookId: unknown;
   formats: unknown;
@@ -208,33 +206,32 @@ export interface ConvertControlMachine<TContext extends Record<ConvertControlCon
 
 export function createConvertControl<TContext extends Record<ConvertControlContextKey, any> & ConvertControlInput = Record<ConvertControlContextKey, any> & ConvertControlInput, TEvent extends { type: ConvertControlEventName } = { type: ConvertControlEventName }>(options: CreateConvertControlOptions<TContext, TEvent>): ConvertControlMachine<TContext, TEvent>;
 
-export type BookActionsState = 'seeding' | 'ready' | 'confirmingRemove' | 'removing' | 'seedingAddresses' | 'rediscovering' | 'updatingAddress' | 'clearing';
-export type BookActionsEventName = 'askRemove' | 'rediscover' | 'converted' | 'cancel' | 'escape' | 'backdrop' | 'confirm' | 'pickAddress';
-export type BookActionsContextKey = 'senders' | 'devices' | 'fileRows' | 'files' | 'converters' | 'convertable' | 'keys' | 'removeLabel' | 'target' | 'targetName' | 'sender' | 'device' | 'found' | 'rediscoverMessage' | 'removeErrorHidden' | 'removing' | 'removeError' | 'addresses' | 'rediscoverErrorHidden' | 'picked' | 'rediscoverError' | 'victim';
-export interface BookActionsInput {
+export type BookFilesState = 'seeding' | 'counting' | 'ready' | 'confirmingRemove' | 'removing';
+export type BookFilesEventName = 'askRemove' | 'converted' | 'cancel' | 'escape' | 'backdrop' | 'confirm';
+export type BookFilesContextKey = 'fileRows' | 'files' | 'converters' | 'convertable' | 'keys' | 'removeLabel' | 'emptyHidden' | 'listHidden' | 'target' | 'targetName' | 'removeErrorHidden' | 'removing' | 'removeError';
+export interface BookFilesInput {
   bookId: unknown;
-  devices: unknown;
   files: unknown;
   convertable: unknown;
   addFormatHref: unknown;
 }
 
-export interface CreateBookActionsOptions<TContext extends Record<BookActionsContextKey, any> & BookActionsInput, TEvent extends { type: BookActionsEventName }> {
+export interface CreateBookFilesOptions<TContext extends Record<BookFilesContextKey, any> & BookFilesInput, TEvent extends { type: BookFilesEventName }> {
   context: TContext;
   hydrate: ParentNode;
 }
 
-export interface BookActionsMachine<TContext extends Record<BookActionsContextKey, any> & BookActionsInput, TEvent extends { type: BookActionsEventName }> {
-  state: BookActionsState;
+export interface BookFilesMachine<TContext extends Record<BookFilesContextKey, any> & BookFilesInput, TEvent extends { type: BookFilesEventName }> {
+  state: BookFilesState;
   context: TContext;
   nodes: ChildNode[];
   send(event: TEvent | TEvent['type']): void;
-  subscribe(listener: (machine: BookActionsMachine<TContext, TEvent>) => void): () => void;
-  start(): BookActionsMachine<TContext, TEvent>;
+  subscribe(listener: (machine: BookFilesMachine<TContext, TEvent>) => void): () => void;
+  start(): BookFilesMachine<TContext, TEvent>;
   stop(): void;
 }
 
-export function createBookActions<TContext extends Record<BookActionsContextKey, any> & BookActionsInput = Record<BookActionsContextKey, any> & BookActionsInput, TEvent extends { type: BookActionsEventName } = { type: BookActionsEventName }>(options: CreateBookActionsOptions<TContext, TEvent>): BookActionsMachine<TContext, TEvent>;
+export function createBookFiles<TContext extends Record<BookFilesContextKey, any> & BookFilesInput = Record<BookFilesContextKey, any> & BookFilesInput, TEvent extends { type: BookFilesEventName } = { type: BookFilesEventName }>(options: CreateBookFilesOptions<TContext, TEvent>): BookFilesMachine<TContext, TEvent>;
 
 // Each machine with a view as a component: its props are its context.
 export type RatingProps = Partial<Record<RatingContextKey, unknown>> & RatingInput;
@@ -243,15 +240,15 @@ export type ReadToggleProps = Partial<Record<ReadToggleContextKey, unknown>> & R
 export declare const ReadToggle: (props: ReadToggleProps) => unknown;
 export type SendOptionProps = Partial<Record<SendOptionContextKey, unknown>> & SendOptionInput;
 export declare const SendOption: (props: SendOptionProps) => unknown;
+export type AddressButtonProps = Record<string, unknown> & AddressButtonInput;
+export declare const AddressButton: (props: AddressButtonProps) => unknown;
 export type SendButtonProps = Partial<Record<SendButtonContextKey, unknown>> & SendButtonInput;
 export declare const SendButton: (props: SendButtonProps) => unknown;
 export type FileRowProps = Partial<Record<FileRowContextKey, unknown>> & FileRowInput;
 export declare const FileRow: (props: FileRowProps) => unknown;
-export type AddressButtonProps = Record<string, unknown> & AddressButtonInput;
-export declare const AddressButton: (props: AddressButtonProps) => unknown;
 export type ConvertOptionProps = Record<string, unknown> & ConvertOptionInput;
 export declare const ConvertOption: (props: ConvertOptionProps) => unknown;
 export type ConvertControlProps = Partial<Record<ConvertControlContextKey, unknown>> & ConvertControlInput;
 export declare const ConvertControl: (props: ConvertControlProps) => unknown;
-export type BookActionsProps = Partial<Record<BookActionsContextKey, unknown>> & BookActionsInput;
-export declare const BookActions: (props: BookActionsProps) => unknown;
+export type BookFilesProps = Partial<Record<BookFilesContextKey, unknown>> & BookFilesInput;
+export declare const BookFiles: (props: BookFilesProps) => unknown;

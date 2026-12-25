@@ -40,3 +40,20 @@ export function languageName(code: string): string {
     return code;
   }
 }
+
+/** "12 Nov", or "12 Nov 2024" outside this year, from a stored timestamp. */
+export function shortDate(t: string | null | undefined, now = new Date()): string {
+  if (!t || t === "None") return "";
+  const d = new Date(t.includes("T") || t.includes("Z") ? t : `${t.replace(" ", "T")}Z`);
+  if (Number.isNaN(d.getTime())) return "";
+  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
+  if (d.getFullYear() !== now.getFullYear()) opts.year = "numeric";
+  return d.toLocaleDateString("en-GB", opts);
+}
+
+/** "12 Nov 2026". */
+export function longDate(t: string | null | undefined): string {
+  if (!t || t === "None") return "";
+  const d = new Date(t.includes("T") || t.includes("Z") ? t : `${t.replace(" ", "T")}Z`);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}

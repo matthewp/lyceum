@@ -1,137 +1,74 @@
-/* --- Scale tokens (only the ones this project uses) --- */
+/* Lyceum's design tokens: a 12-step warm grey scale tinted toward the
+   logo's brown, and three hues with one job each. Orange is the primary
+   action and progress; cyan is links; green and red are status. */
 
 :root {
-  /* Spacing (quarter-rem scale: --space-1 is 4px) */
-  --space-1: 0.25rem;
-  --space-1-5: 0.375rem;
-  --space-2: 0.5rem;
-  --space-2-5: 0.625rem;
-  --space-3: 0.75rem;
-  --space-3-5: 0.875rem;
-  --space-4: 1rem;
-  --space-5: 1.25rem;
-  --space-6: 1.5rem;
-  --space-7: 1.75rem;
-  --space-8: 2rem;
-  --space-9: 2.25rem;
-  --space-10: 2.5rem;
-  --space-11: 2.75rem;
-  --space-12: 3rem;
-  --space-14: 3.5rem;
-  --space-16: 4rem;
-  --space-20: 5rem;
+  color-scheme: light;
 
-  /* Page gutter: 40px, 16px on phones (see base.css). */
-  --gutter: var(--space-10);
+  --g1: #fcfcfb; --g2: #f8f7f5; --g3: #f1f0ed; --g4: #e9e8e4;
+  --g5: #e1dfda; --g6: #d6d4ce; --g7: #c5c2ba; --g8: #a8a59c;
+  --g9: #8a877e; --g10: #6f6c64; --g11: #57544d; --g12: #21201c;
 
-  /* Typography */
-  --font-sans: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
-  --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --panel: #fff;
+  --canvas: var(--g2);
+  --side: var(--g3);
+  --hover: var(--g2);
+  --hover-ghost: var(--g3);
+  --press: var(--g3);
+  --line: rgba(33, 26, 16, .09);
+  --line-2: rgba(33, 26, 16, .14);
 
-  /* The app's type scale, in px as the design is: book title, page
-     title, band heading, row title, body, labels. */
-  --type-book: 4.25rem;   /* 68 */
-  --type-page: 3.5rem;    /* 56 */
-  --type-band: 2.25rem;   /* 36 */
-  --type-row: 1.625rem;   /* 26 */
-  --type-lead: 1.0625rem; /* 17 */
-  --type-body: 0.9375rem; /* 15 */
-  --type-label: 0.8125rem; /* 13 */
-  --type-small: 0.75rem;  /* 12 */
+  --amber: #b45309; --amber-bg: #fdf1e1; --amber-line: #f2cfa0;
+  --orange: #ff8c1a; --on-orange: #3b1203; --orange-edge: #d96c00; --orange-hover: #ff9733;
+  --cyan: #0e7490; --cyan-bg: #e6f4f7;
+  --green: #18794e; --green-bg: #e6f4ec; --green-dot: #2f9e63;
+  --red: #c2301c; --red-bg: #fdebe7; --red-dot: #e5484d;
+  --brown: #521604;
 
-  /* The landing page's em multipliers (it compounds them). */
-  --text-xs: 0.8em;
-  --text-md: 0.95em;
-  --text-lg: 1.05em;
-  --text-3xl: 2em;
+  --shadow-1: 0 1px 2px rgba(40, 25, 10, .06), 0 0 0 1px var(--line);
+  --shadow-2: 0 1px 1px rgba(40, 25, 10, .04), 0 4px 12px -2px rgba(40, 25, 10, .10), 0 0 0 1px var(--line);
+  --shadow-3: 0 2px 4px rgba(40, 25, 10, .06), 0 16px 40px -8px rgba(40, 25, 10, .22), 0 0 0 1px var(--line);
+  --shadow-btn: 0 1px 1px rgba(40, 25, 10, .05), 0 0 0 1px var(--line-2);
+  --cover-shadow: 0 1px 2px rgba(30, 20, 10, .18), 0 6px 14px -6px rgba(30, 20, 10, .30);
+  --scrim: rgba(28, 20, 12, .28);
+  --focus: color-mix(in srgb, var(--orange) 75%, transparent);
 
-  --font-semibold: 600;
-  --font-bold: 700;
-  --font-extrabold: 800;
+  --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --serif: "Newsreader", Georgia, "Times New Roman", serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-  --tracking-tight: -0.03em;
-  --tracking-wide: 0.02em;
-  --tracking-label: 0.12em;
-  --tracking-tab: 0.14em;
-
-  --leading-none: 1;
-  --leading-snug: 1.3;
-  --leading-relaxed: 1.6;
-
-  /* Lines: the shelf, rules between bands and around cards, controls and
-     covers. Corners are square everywhere; only switches are round. */
-  --line-shelf: 8px;
-  --line-rule: 4px;
-  --line-control: 3px;
-  --border-1: 1px;
-  --border-2: 2px;
-  --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-full: 9999px;
-
-  /* Controls */
-  --control: 3rem;        /* 48 */
-  --control-sm: 2.25rem;  /* 36 */
-
-  --z-raised: 2;
-  --z-sticky: 10;
-  --z-dropdown: 30;
-
-  --duration-150: 150ms;
-  --duration-200: 200ms;
-}
-
-/* --- Colour ---
-   The brand palette: parchment and espresso in light, near-black with
-   amber, cyan and pink in dark. Each colour has one job:
-   amber   the current tab, page titles, the primary action
-   cyan    links and secondary actions
-   pink    progress and anything new
-   green   read, verified, on
-   ink     rules, outlines, selected filters
-   Selected is ink-filled; where you are is amber-filled. */
-
-:root {
-  --paper: #fdf8f0;
-  --paper-2: #f5ece0;
-  --paper-3: #ede0ce;
-  --ink: #2c1810;
-  --ink-2: #6f4f3d;
-  --ink-3: #a98c78;
-
-  --accent: #b45309;
-  --on-accent: #fff;
-  --interactive: #0e7490;
-  --on-interactive: #fff;
-  --highlight: #be185d;
-  --on-highlight: #fff;
-  --success: #15803d;
-  --on-success: #fff;
-  --danger: #dc2626;
-
-  /* For the landing page, which is always dark. */
-  --surface-inverse: #0a0908;
-  --on-inverse: #fff;
+  --r-sm: 6px;
+  --r: 7px;
+  --r-lg: 10px;
+  --side-w: 236px;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --paper: #0a0908;
-  --paper-2: #1a1410;
-  --paper-3: #2e1d10;
-  --ink: #f0e8dc;
-  --ink-2: #c4a882;
-  --ink-3: #8a6c4e;
+  --g1: #111110; --g2: #161615; --g3: #1c1c1a; --g4: #232321;
+  --g5: #2a2a27; --g6: #32322f; --g7: #3d3d39; --g8: #5a5952;
+  --g9: #77756d; --g10: #8f8d85; --g11: #b4b2a9; --g12: #eeede8;
 
-  --accent: #fbbf24;
-  --on-accent: #0a0908;
-  --interactive: #22d3ee;
-  --on-interactive: #0a0908;
-  --highlight: #ec4899;
-  --on-highlight: #0a0908;
-  --success: #22c55e;
-  --on-success: #0a0908;
-  --danger: #f87171;
+  --panel: #1a1a18;
+  --canvas: #131312;
+  --side: #161615;
+  --hover: #21211f;
+  --hover-ghost: #232321;
+  --press: #2a2a27;
+  --line: rgba(255, 244, 225, .08);
+  --line-2: rgba(255, 244, 225, .14);
+
+  --amber: #ffa53d; --amber-bg: rgba(255, 140, 26, .13); --amber-line: rgba(255, 140, 26, .32);
+  --cyan: #4cc9e0; --cyan-bg: rgba(34, 184, 207, .13);
+  --green: #58c88e; --green-bg: rgba(47, 158, 99, .16); --green-dot: #3dd68c;
+  --red: #ff8b7a; --red-bg: rgba(229, 72, 77, .16); --red-dot: #ff6369;
+  --brown: #f3e6d8;
+
+  --shadow-1: 0 0 0 1px var(--line);
+  --shadow-2: 0 8px 24px -8px rgba(0, 0, 0, .6), 0 0 0 1px var(--line);
+  --shadow-3: 0 16px 48px -8px rgba(0, 0, 0, .7), 0 0 0 1px var(--line-2);
+  --shadow-btn: 0 0 0 1px var(--line-2);
+  --cover-shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 8px 16px -6px rgba(0, 0, 0, .7);
+  --scrim: rgba(0, 0, 0, .55);
 }

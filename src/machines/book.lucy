@@ -2,20 +2,19 @@ use './browser.js' { yes, no, trueText, falseText, errorMessage, escapeKey, onBa
 use './book.js' {
   currentRating, hoveredStar, pickedRating, saveRating,
   isRead, nowIso, noDate, readClass, unreadClass, readLabel, markReadLabel, toggleRead,
+  hasChoices, firstChoiceName, firstChoiceBest, restChoices, notBest, chosenFormat, noMenu,
+  sendMenuKey, sendWrapClass, triggerClass, rediscoverId, isSplit,
   sendLabel, sendingLabel, sentLabel, idleSendClass, busySendClass, sentSendClass, sendBook,
   needsRediscovery, foundDevices, unreachableText, needsSignIn, signInHref,
-  removeFileLabel,
-  hasChoices, firstChoiceName, firstChoiceBest, restChoices, hasMenu, sendMenuKey, menuText, notBest, chosenFormat,
-  clickedOutside, convertMenuKey,
-  hasDevices, firstDevice, firstSendFormat, firstSendChoices, firstSendDetail, firstSendClass, restDevices,
-  hasFiles, firstFileName, firstFileSize, firstFileHref, firstFileFilename, restFiles,
+  openRediscover, closeRediscover, rediscoverText,
+  hasFound, firstIp, firstPort, firstAddress, restFound, hasAddresses, firstAddressMachine, updateAddress,
+  pageClicks, clickedOutside, menuClass, menuOpenClass,
+  removeFileLabel, downloadFileLabel,
+  hasFiles, firstFileName, firstFileSize, firstFileHref, firstFileFilename, restFiles, noFiles, someFiles,
   canConvert, noFormats, convertedName, convertedSize, convertedHref, convertedFilename,
-  hasFormats, firstFormat, restFormats, noOptions, pageClicks, convertBook, convertedFile,
-  convertClass, convertingClass, convertFailedClass, menuClass, menuOpenClass,
-  openRemove, closeRemove, openRediscover, closeRediscover,
-  fileName, removeText, removingText, removeFormat,
-  senderName, senderFound, rediscoverText,
-  hasFound, firstIp, firstPort, firstAddress, restFound, hasAddresses, firstAddressMachine, updateAddress
+  hasFormats, firstFormat, restFormats, noOptions, convertMenuKey, convertBook, convertedFile,
+  convertClass, convertingClass, convertFailedClass, convertLabel, convertingLabel, convertFailedLabel,
+  openRemove, closeRemove, fileName, removeText, removingText, removeFormat
 }
 
 // Stars, 1 to 5. Clicking the current rating clears it. The CSS fills
@@ -40,7 +39,7 @@ machine rating {
   }
 
   view {
-    <div class="stars" data-shown={shown} data-preview={preview}>
+    <div class="stars" data-shown={shown} data-preview={preview} role="group" aria-label="Your rating">
       <button type="button" class="stars__star" data-value="1" aria-label="1 star" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
       <button type="button" class="stars__star" data-value="2" aria-label="2 stars" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
       <button type="button" class="stars__star" data-value="3" aria-label="3 stars" on:click={pick} on:mouseenter={hover} on:mouseleave={leave}></button>
@@ -88,13 +87,13 @@ machine readToggle {
 
   view {
     <button type="button" class={buttonClass} on:click={toggle}>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"></path></svg>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>
       <span>{label}</span>
     </button>
   }
 }
 
-// A format in the Send menu. The best one is marked.
+// A format in a Send menu. The best one is marked.
 machine sendOption {
   input name
   input best
@@ -109,81 +108,147 @@ machine sendOption {
   }
 }
 
-// "Send to" a device. A book with one format sends it; with several, the
-// button opens a menu of them and the one picked is sent. If a CrossPoint
-// device isn't at its saved address, its parent asks which one found on
-// the network it is, then has it send the same format again.
+// A CrossPoint device found on the network, when the saved address failed.
+machine addressButton {
+  input ip
+  input port
+  input address
+
+  initial state ready {
+    pick => send(parent, pickAddress, self)
+  }
+
+  view {
+    <button type="button" class="btn" on:click={pick}>{address}</button>
+  }
+}
+
+// Sending the book to a device. As a split button (look "split", at the
+// top of the page) the button sends the best format and the caret picks
+// another, which sends it; as a row (look "row", in Get it) the format is
+// picked first, then Send. If a CrossPoint device isn't at its saved
+// address, it asks which one found on the network it is, then sends the
+// same format again.
 machine sendButton {
   input bookId
   input device
   input format
   input choices
-  input detail
-  input buttonClass
+  input look
 
   initial state seeding {
     => guard(hasChoices) => append(options, spawn(sendOption) {
       name = firstChoiceName
       best = firstChoiceBest
     }) => assign(choices, restChoices) => seeding
-    => guard(hasMenu) => assign(menuKey, sendMenuKey) => assign(popup, menuText) => assign(expanded, falseText) => assign(listClass, menuClass) => assign(clicks, spawn(pageClicks)) => assign(keys, spawn(escapeKey)) => ready
-    => assign(caretHidden, yes) => assign(listClass, menuClass) => ready
+    => assign(menuKey, sendMenuKey) => assign(wrapClass, sendWrapClass) => assign(caretClass, triggerClass) => assign(caretHidden, noMenu) => assign(listClass, menuClass) => assign(expanded, falseText) => assign(dialogId, rediscoverId) => assign(statusHidden, yes) => assign(signInHidden, yes) => assign(clicks, spawn(pageClicks)) => assign(keys, spawn(escapeKey)) => ready
   }
 
   state ready {
-    @entry => assign(label, sendLabel) => assign(currentClass, idleSendClass) => assign(busy, no) => assign(signInHidden, yes)
-    pick => guard(hasMenu) => open
-    pick => assign(statusHidden, yes) => sending
+    @entry => assign(label, sendLabel) => assign(currentClass, idleSendClass) => assign(busy, no)
+    go => assign(statusHidden, yes) => sending
+    toggle => open
   }
 
   state open {
     @entry => assign(listClass, menuOpenClass) => assign(expanded, trueText)
     @exit => assign(listClass, menuClass) => assign(expanded, falseText)
-    pick => ready
+    toggle => ready
     escape => ready
     pageClick => guard(clickedOutside) => ready
-    choose => assign(format, chosenFormat) => assign(statusHidden, yes) => sending
+    go => assign(statusHidden, yes) => sending
+    choose => guard(isSplit) => assign(format, chosenFormat) => assign(statusHidden, yes) => sending
+    choose => assign(format, chosenFormat) => ready
   }
 
   state sending {
     @entry => assign(label, sendingLabel) => assign(currentClass, busySendClass) => assign(busy, yes)
     invoke(sendBook) {
-      done => guard(needsRediscovery) => assign(found, foundDevices) => waiting
+      done => guard(needsRediscovery) => assign(found, foundDevices) => clearingAddresses
       done => sent
       error => guard(needsSignIn) => assign(status, errorMessage) => assign(signIn, signInHref) => assign(signInHidden, no) => failed
       error => assign(status, errorMessage) => assign(signInHidden, yes) => failed
     }
   }
 
-  state waiting {
-    @entry => send(parent, rediscover, self)
-    resend => sending
-    cancelled => assign(status, unreachableText) => failed
+  state clearingAddresses {
+    => guard(hasAddresses) => assign(victim, firstAddressMachine) => remove(addresses, context.victim) => clearingAddresses
+    => seedingAddresses
+  }
+
+  state seedingAddresses {
+    => guard(hasFound) => append(addresses, spawn(addressButton) {
+      ip = firstIp
+      port = firstPort
+      address = firstAddress
+    }) => assign(found, restFound) => seedingAddresses
+    => rediscovering
+  }
+
+  state rediscovering {
+    @entry => assign(rediscoverMessage, rediscoverText) => action(openRediscover)
+    pickAddress => assign(picked) => updatingAddress
+    cancel => action(closeRediscover) => assign(status, unreachableText) => failed
+    escape => action(closeRediscover) => assign(status, unreachableText) => failed
+    backdrop => guard(onBackdrop) => action(closeRediscover) => assign(status, unreachableText) => failed
+  }
+
+  state updatingAddress {
+    @entry => assign(rediscoverErrorHidden, yes)
+    invoke(updateAddress) {
+      done => action(closeRediscover) => sending
+      error => assign(rediscoverError, errorMessage) => assign(rediscoverErrorHidden, no) => rediscovering
+    }
   }
 
   state sent {
     @entry => assign(label, sentLabel) => assign(currentClass, sentSendClass) => assign(busy, no)
     delay(4s) => ready
-    pick => guard(hasMenu) => open
-    pick => sending
+    go => sending
+    toggle => open
   }
 
   state failed {
     @entry => assign(label, sendLabel) => assign(currentClass, idleSendClass) => assign(busy, no) => assign(statusHidden, no)
-    pick => guard(hasMenu) => assign(statusHidden, yes) => open
-    pick => assign(statusHidden, yes) => sending
+    go => assign(statusHidden, yes) => sending
+    toggle => assign(statusHidden, yes) => open
   }
 
   view {
-    <div class="send" data-menu={menuKey}>
-      <button type="button" class={currentClass} disabled={busy} aria-haspopup={popup} aria-expanded={expanded} on:click={pick}>
-        <svg class="btn__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"></path></svg>
-        <span class="btn__spinner"></span>
-        <span>{label}</span>
-        <span class="btn__detail">{detail}<span class="send__caret" hidden={caretHidden}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg></span></span>
-      </button>
-      <ul class={listClass} role="menu" hidden={caretHidden}>{options}</ul>
-      <p class="status status--error" role="status" hidden={statusHidden}>{status} <a class="status__link" href={signIn} hidden={signInHidden}>Sign in again</a></p>
+    <div class={wrapClass} data-menu={menuKey}>
+      <div class="send__ctl">
+        <button type="button" class={currentClass} disabled={busy} on:click={go}>
+          <svg class="btn__icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3 10 14"></path><path d="m21 3-7 18-4-7-7-4z"></path></svg>
+          <span class="btn__spinner"></span>
+          <span class="send__label">{label}</span>
+          <span class="btn__format">{format}</span>
+        </button>
+        <button type="button" class={caretClass} hidden={caretHidden} disabled={busy} aria-haspopup="menu" aria-expanded={expanded} aria-label="Choose a format" on:click={toggle}>
+          <span class="send__fmt">{format}</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+        </button>
+      </div>
+      <ul class={listClass} role="menu">
+        <li class="menu__head" role="presentation">Format</li>
+        {options}
+      </ul>
+      <p class="status status--error send__line" role="status" hidden={statusHidden}>{status} <a href={signIn} hidden={signInHidden}>Sign in again</a></p>
+
+      <div class="dialog-backdrop" id={dialogId} popover="manual" on:click={backdrop}>
+        <div class="dialog" role="dialog" aria-modal="true" aria-label="Find the device">
+          <div class="dialog__head">
+            <h2 class="dialog__title">Find {device}</h2>
+          </div>
+          <div class="dialog__body">
+            <p>{rediscoverMessage}</p>
+            <div class="choices">{addresses}</div>
+            <p class="status status--error" hidden={rediscoverErrorHidden}>{rediscoverError}</p>
+          </div>
+          <div class="dialog__foot">
+            <button type="button" class="btn" on:click={cancel}>Cancel</button>
+          </div>
+        </div>
+      </div>
     </div>
   }
 }
@@ -197,36 +262,22 @@ machine fileRow {
   input filename
 
   initial state ready {
-    @entry => assign(removeLabel, removeFileLabel)
+    @entry => assign(removeLabel, removeFileLabel) => assign(downloadLabel, downloadFileLabel)
     remove => send(parent, askRemove, self)
   }
 
   view {
-    <div class="file">
-      <a class="btn btn--secondary file__download" href={href} download={filename}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"></path></svg>
-        {name}
-        <span class="btn__detail">{size}</span>
+    <div class="drow">
+      <span class="chip">{name}</span>
+      <a class="drow__file" href={href} download={filename} title={filename}>{filename}</a>
+      <span class="drow__size">{size}</span>
+      <a class="btn btn--sm btn--icon" href={href} download={filename} aria-label={downloadLabel} title={downloadLabel}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 11 5 5 5-5"></path><path d="M5 20h14"></path></svg>
       </a>
-      <button type="button" class="btn btn--icon btn--danger file__remove" aria-label={removeLabel} title={removeLabel} on:click={remove}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>
+      <button type="button" class="btn btn--sm btn--icon btn--ghost btn--trash" aria-label={removeLabel} title={removeLabel} on:click={remove}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5"></path></svg>
       </button>
     </div>
-  }
-}
-
-// A CrossPoint device found on the network, when the saved address failed.
-machine addressButton {
-  input ip
-  input port
-  input address
-
-  initial state ready {
-    pick => send(parent, pickAddress, self)
-  }
-
-  view {
-    <button type="button" class="btn btn--secondary choices__item" on:click={pick}>{address}</button>
   }
 }
 
@@ -256,7 +307,7 @@ machine convertControl {
   }
 
   state closed {
-    @entry => assign(buttonClass, convertClass) => assign(listClass, menuClass) => assign(expanded, falseText) => assign(busy, no)
+    @entry => assign(buttonClass, convertClass) => assign(label, convertLabel) => assign(listClass, menuClass) => assign(expanded, falseText) => assign(busy, no)
     toggle => open
   }
 
@@ -269,7 +320,7 @@ machine convertControl {
   }
 
   state converting {
-    @entry => assign(buttonClass, convertingClass) => assign(listClass, menuClass) => assign(expanded, falseText) => assign(busy, yes)
+    @entry => assign(buttonClass, convertingClass) => assign(label, convertingLabel) => assign(listClass, menuClass) => assign(expanded, falseText) => assign(busy, yes)
     invoke(convertBook) {
       done => send(parent, converted, convertedFile) => remove(options, context.target) => checking
       error => failed
@@ -282,7 +333,7 @@ machine convertControl {
   }
 
   state failed {
-    @entry => assign(buttonClass, convertFailedClass) => assign(busy, no)
+    @entry => assign(buttonClass, convertFailedClass) => assign(label, convertFailedLabel) => assign(busy, no)
     delay(3s) => closed
     toggle => open
   }
@@ -290,33 +341,26 @@ machine convertControl {
   view {
     <div class="convert" hidden={empty} data-menu={menuKey}>
       <button type="button" class={buttonClass} aria-haspopup="menu" aria-expanded={expanded} disabled={busy} on:click={toggle}>
-        <svg class="btn__icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h14l-3-3M20 15H6l3 3"></path></svg>
         <span class="btn__spinner"></span>
-        <span class="convert__label">Convert to…</span>
+        <span>{label}</span>
       </button>
-      <ul class={listClass} role="menu">{options}</ul>
+      <ul class={listClass} role="menu">
+        <li class="menu__head" role="presentation">Convert to</li>
+        {options}
+      </ul>
     </div>
   }
 }
 
-// The book's "Get it" column: a button per device to send it to, a button
-// per file to download (or remove), Convert, and Add a format.
-machine bookActions {
+// The book's files, in Get it: each to download (or remove), Convert to…,
+// and Add a format.
+machine bookFiles {
   input bookId
-  input devices
   input files
   input convertable
   input addFormatHref
 
   initial state seeding {
-    => guard(hasDevices) => append(senders, spawn(sendButton) {
-      bookId = context.bookId
-      device = firstDevice
-      format = firstSendFormat
-      choices = firstSendChoices
-      detail = firstSendDetail
-      buttonClass = firstSendClass
-    }) => assign(devices, restDevices) => seeding
     => guard(hasFiles) => append(fileRows, spawn(fileRow) {
       name = firstFileName
       size = firstFileSize
@@ -327,18 +371,21 @@ machine bookActions {
       bookId = context.bookId
       formats = context.convertable
     }) => assign(convertable, noFormats) => seeding
-    => assign(keys, spawn(escapeKey)) => assign(removeLabel, removeText) => ready
+    => assign(keys, spawn(escapeKey)) => assign(removeLabel, removeText) => counting
+  }
+
+  state counting {
+    => assign(emptyHidden, someFiles) => assign(listHidden, noFiles) => ready
   }
 
   state ready {
     askRemove => assign(target) => assign(targetName, fileName) => confirmingRemove
-    rediscover => assign(sender) => assign(device, senderName) => assign(found, senderFound) => assign(rediscoverMessage, rediscoverText) => seedingAddresses
     converted => append(fileRows, spawn(fileRow) {
       name = convertedName
       size = convertedSize
       href = convertedHref
       filename = convertedFilename
-    })
+    }) => counting
   }
 
   state confirmingRemove {
@@ -354,81 +401,34 @@ machine bookActions {
     @entry => assign(removeLabel, removingText) => assign(removing, yes)
     @exit => assign(removeLabel, removeText) => assign(removing, no)
     invoke(removeFormat) {
-      done => remove(fileRows, context.target) => action(closeRemove) => ready
+      done => remove(fileRows, context.target) => action(closeRemove) => counting
       error => assign(removeError, errorMessage) => assign(removeErrorHidden, no) => confirmingRemove
     }
   }
 
-  state seedingAddresses {
-    => guard(hasFound) => append(addresses, spawn(addressButton) {
-      ip = firstIp
-      port = firstPort
-      address = firstAddress
-    }) => assign(found, restFound) => seedingAddresses
-    => rediscovering
-  }
-
-  state rediscovering {
-    @entry => assign(rediscoverErrorHidden, yes) => action(openRediscover)
-    pickAddress => assign(picked) => updatingAddress
-    cancel => send(sender, cancelled) => clearing
-    escape => send(sender, cancelled) => clearing
-    backdrop => guard(onBackdrop) => send(sender, cancelled) => clearing
-  }
-
-  state updatingAddress {
-    invoke(updateAddress) {
-      done => send(sender, resend) => clearing
-      error => assign(rediscoverError, errorMessage) => assign(rediscoverErrorHidden, no) => rediscovering
-    }
-  }
-
-  state clearing {
-    => guard(hasAddresses) => assign(victim, firstAddressMachine) => remove(addresses, context.victim) => clearing
-    => action(closeRediscover) => ready
-  }
-
   view {
-    <div class="get">
-      {senders}
-      <div class="get__pair">{fileRows}</div>
-      <div class="get__pair">
+    <div class="files">
+      <h3 class="card__sub">Download</h3>
+      <div class="files__rows" hidden={listHidden}>{fileRows}</div>
+      <p class="card__text files__empty" hidden={emptyHidden}>This book has no files yet. Add one, in any format it can be read in.</p>
+      <div class="card__foot">
         {converters}
-        <a class="btn btn--small" href={addFormatHref}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V9M7 13l5-5 5 5M5 4h14"></path></svg>
-          Add a format
-        </a>
+        <a class="lnk" href={addFormatHref}>Add a format</a>
       </div>
     </div>
 
     <div class="dialog-backdrop" id="remove-format-dialog" popover="manual" on:click={backdrop}>
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="remove-format-title">
         <div class="dialog__head">
-          <h2 class="dialog__title" id="remove-format-title">Remove <em>{targetName}</em>?</h2>
+          <h2 class="dialog__title" id="remove-format-title">Remove the {targetName} file?</h2>
         </div>
         <div class="dialog__body">
-          <p>The {targetName} file goes from this book for good. Its other files stay.</p>
+          <p>It goes from this book for good. The book's other files stay.</p>
           <p class="status status--error" hidden={removeErrorHidden}>{removeError}</p>
         </div>
         <div class="dialog__foot">
           <button type="button" class="btn" on:click={cancel}>Cancel</button>
-          <button type="button" class="btn btn--danger" disabled={removing} on:click={confirm}>{removeLabel}</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="dialog-backdrop" id="rediscover-dialog" popover="manual" on:click={backdrop}>
-      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="rediscover-title">
-        <div class="dialog__head">
-          <h2 class="dialog__title" id="rediscover-title">Find <em>{device}</em></h2>
-        </div>
-        <div class="dialog__body">
-          <p>{rediscoverMessage}</p>
-          <div class="choices">{addresses}</div>
-          <p class="status status--error" hidden={rediscoverErrorHidden}>{rediscoverError}</p>
-        </div>
-        <div class="dialog__foot">
-          <button type="button" class="btn" on:click={cancel}>Cancel</button>
+          <button type="button" class="btn btn--destructive" disabled={removing} on:click={confirm}>{removeLabel}</button>
         </div>
       </div>
     </div>

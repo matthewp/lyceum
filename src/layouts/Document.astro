@@ -1,45 +1,43 @@
 ---
 // The HTML document every page shares: fonts, styles, and the script that
 // sets the theme (and the catalog's view) before the first paint.
+import { asset } from "../lib/asset.ts";
+
 interface Props {
   title: string;
   styles: string[];
   bodyClass?: string;
-  /** Pages outside the app are always dark. */
-  fixedTheme?: boolean;
 }
 
-import { asset } from "../lib/asset.ts";
-
-const { title, styles, bodyClass, fixedTheme = false } = Astro.props;
+const { title, styles, bodyClass } = Astro.props;
 
 // The browser's bar (and an installed app's status bar) follows the page:
-// paper colour for the theme showing, updated whenever it changes.
-const themeColor = `(function(){var d=document.documentElement;function c(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d.dataset.theme==="light"?"#fdf8f0":"#0a0908"}new MutationObserver(c).observe(d,{attributes:true,attributeFilter:["data-theme"]});c()})();`;
+// the top bar's colour for the theme showing, updated whenever it changes.
+const themeColor = `(function(){var d=document.documentElement;function c(){var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d.dataset.theme==="dark"?"#1a1a18":"#ffffff"}new MutationObserver(c).observe(d,{attributes:true,attributeFilter:["data-theme"]});c()})();`;
 
 // The theme chosen (light, dark or system) is kept in localStorage; while
-// it's "system", the theme follows the system's as it changes.
-const boot = fixedTheme
-  ? `document.documentElement.dataset.theme="dark";`
-  : `(function(){var d=document.documentElement,m=matchMedia("(prefers-color-scheme: light)");function s(){return m.matches?"light":"dark"}var p="dark",v="grid";try{p=localStorage.getItem("theme")||"dark";v=localStorage.getItem("view")||"grid"}catch(e){}d.dataset.themePref=p;d.dataset.theme=p==="system"?s():p;d.dataset.view=v;m.addEventListener("change",function(){if(d.dataset.themePref==="system")d.dataset.theme=s()})})();`;
+// it's "system" (the default), the theme follows the system's as it changes.
+const boot = `(function(){var d=document.documentElement,m=matchMedia("(prefers-color-scheme: dark)");function s(){return m.matches?"dark":"light"}var p="system",v="grid";try{p=localStorage.getItem("theme")||"system";v=localStorage.getItem("view")||"grid"}catch(e){}d.dataset.themePref=p;d.dataset.theme=p==="system"?s():p;d.dataset.view=v;m.addEventListener("change",function(){if(d.dataset.themePref==="system")d.dataset.theme=s()})})();`;
 ---
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <title>{title}</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <link rel="icon" type="image/png" href={asset("/public/favicon.png")}>
   <link rel="apple-touch-icon" href={asset("/public/apple-touch-icon.png")}>
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#0a0908">
+  <meta name="theme-color" content="#ffffff">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=JetBrains+Mono:wght@400;500&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href={asset("/public/css/tokens.css")}>
+  <link rel="stylesheet" href={asset("/public/css/base.css")}>
+  <link rel="stylesheet" href={asset("/public/css/controls.css")}>
   {styles.map((href) => <link rel="stylesheet" href={asset(href)}>)}
   <style is:inline set:html={`:root{--wordmark-image:url("${asset("/public/wordmark.png")}")}`}></style>
-  <script is:inline set:html={boot + (fixedTheme ? "" : themeColor)}></script>
+  <script is:inline set:html={boot + themeColor}></script>
 </head>
 <body class={bodyClass}>
   <slot />

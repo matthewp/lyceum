@@ -1,0 +1,11 @@
+---
+// How far through a series: a segment per book, or a bar for long ones.
+interface Props { read: number; total: number }
+const { read, total } = Astro.props;
+const SEGMENTS = 10;
+---
+{total <= SEGMENTS ? (
+  <span class="meter" aria-hidden="true">{Array.from({ length: total }, (_, i) => <b class:list={{ f: i < read }}></b>)}</span>
+) : (
+  <span class="meter meter--bar" aria-hidden="true"><i style={`width: ${Math.round((read / total) * 100)}%`}></i></span>
+)}

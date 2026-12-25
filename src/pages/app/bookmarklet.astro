@@ -1,5 +1,6 @@
 ---
 import App from "../../layouts/App.astro";
+import PageHead from "../../components/PageHead.astro";
 import { BookmarkletSend } from "../../machines/bookmarklet.lucy";
 import { urlToEpub } from "../../url-to-epub.ts";
 import { sendToDevice } from "../../devices/index.ts";
@@ -26,6 +27,9 @@ const deviceName = Astro.url.searchParams.get("device") ?? "";
 const articleUrl = Astro.url.searchParams.get("url") ?? "";
 if (!deviceName || !articleUrl) return json({ error: "Missing device or url" }, 400);
 ---
-<App title="Sending to device — Lyceum" tab="devices">
-  <BookmarkletSend deviceName={deviceName} articleUrl={articleUrl} client:load />
+<App title={`Sending to ${deviceName} - Lyceum`} tab="devices" crumbs={[{ label: "Devices", href: "/app/devices" }, { label: `Sending to ${deviceName}` }]}>
+  <PageHead title={`Sending to ${deviceName}`} sub={articleUrl} />
+  <div class="stack">
+    <BookmarkletSend deviceName={deviceName} articleUrl={articleUrl} client:load />
+  </div>
 </App>

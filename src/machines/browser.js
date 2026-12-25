@@ -80,14 +80,16 @@ export function dialog(id) {
     open() {
       if (!inBrowser()) return;
       const el = document.getElementById(id);
-      el?.showPopover();
+      if (!el || el.matches(":popover-open")) return;
+      el.showPopover();
       requestAnimationFrame(() => requestAnimationFrame(() => el?.classList.add("dialog-backdrop--open")));
     },
     close() {
       if (!inBrowser()) return;
       const el = document.getElementById(id);
-      el?.classList.remove("dialog-backdrop--open");
-      el?.hidePopover();
+      if (!el || !el.matches(":popover-open")) return;
+      el.classList.remove("dialog-backdrop--open");
+      el.hidePopover();
     },
   };
 }

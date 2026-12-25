@@ -5,6 +5,10 @@ import { ago } from "./format.ts";
 
 export interface DeviceSummary {
   name: string;
+  /** "Boox", "Xteink", "CrossPoint". */
+  type: string;
+  /** How books get to it: "Boox cloud · US", "XT Cloud", "Local network". */
+  via: string;
   /** "Boox · US region", "CrossPoint · local network". */
   kind: string;
   /** The account or address it's reached at. */
@@ -17,10 +21,11 @@ export function deviceSummary(d: DeviceInfo): DeviceSummary {
   const c = d.credentials ?? {};
   const type = TYPES[d.type] ?? d.type;
   if (d.type === "crosspoint") {
-    return { name: d.name, kind: `${type} · local network`, detail: c.ip ? `${c.ip}:${c.port ?? "81"}` : "" };
+    return { name: d.name, type, via: "Local network", kind: `${type} · local network`, detail: c.ip ? `${c.ip}:${c.port ?? "81"}` : "" };
   }
   const region = d.type === "boox" && c.region ? ` · ${c.region.toUpperCase()} cloud` : " · cloud";
-  return { name: d.name, kind: `${type}${region}`, detail: c.email ?? "" };
+  const via = d.type === "boox" ? `Boox cloud${c.region ? ` · ${c.region.toUpperCase()}` : ""}` : d.type === "xteink" ? "XT Cloud" : "Cloud";
+  return { name: d.name, type, via, kind: `${type}${region}`, detail: c.email ?? "" };
 }
 
 // --- Status, as the pages word it ---
@@ -39,15 +44,21 @@ export interface DeviceStatusView {
   /** What to do about it, if anything: "Open File Transfer on the device to send." */
   hint: string;
   hintHidden: boolean;
-  /** "Last sent 2 hours ago", "Last send failed: …", "Nothing sent yet". */
+  /** "Sent 2 hours ago", "Failed 1 minute ago: …", "Nothing sent yet". */
   sendText: string;
+  /** "ok", "bad" or "". */
   sendClass: string;
+  /** What was sent last: its name without the extension, and its format. */
+  sendFile: string;
+  sendFormat: string;
   /** The account needs signing in again. */
   expired: boolean;
   /** "Sign in again" or "Find device again". */
   reconnectLabel: string;
   reconnectHref: string;
   reconnectHidden: boolean;
+  /** Primary when the sign-in expired; otherwise an ordinary button. */
+  reconnectClass: string;
 }
 
 const TAG = "tag";
@@ -80,12 +91,14 @@ export function statusView(type: string, name: string, s: DeviceStatus, now = Da
     accountText: "", accountClass: QUIET, accountHidden: true, accountNote: "",
     reachText: "", reachClass: QUIET, reachHidden: true,
     hint: "", hintHidden: true,
-    sendText: "Nothing sent yet", sendClass: "row__desc",
+    sendText: "Nothing sent yet", sendClass: "", sendFile: "", sendFormat: "",
     expired: false,
     reconnectLabel: cloud ? "Sign in again" : "Find device again",
     reconnectHref: reconnectHref(name),
     reconnectHidden: true,
+    reconnectClass: "btn btn--sm",
   };
+  const service = type === "boox" ? "Boox" : "XT Cloud";
 
   if (cloud && s.account) {
     view.accountHidden = false;
@@ -98,7 +111,8 @@ export function statusView(type: string, name: string, s: DeviceStatus, now = Da
       view.accountNote = shortMessage(s.account.message);
       view.expired = true;
       view.reconnectHidden = false;
-      view.hint = "Sign in again to keep sending to it.";
+      view.reconnectClass = "btn btn--sm btn--primary";
+      view.hint = `${service} no longer accepts the saved sign-in, so sends fail until it signs in again.`;
       view.hintHidden = false;
     } else {
       view.accountText = "Couldn't check";
@@ -115,6 +129,7 @@ export function statusView(type: string, name: string, s: DeviceStatus, now = Da
       view.reachClass = OK;
     } else if (r.state === "not_ready") {
       view.reachText = "Not in transfer mode";
+      if (!cloud) view.reconnectHidden = false;
       if (!view.expired) {
         view.hint = "Open File Transfer on the device to send to it.";
         view.hintHidden = false;
@@ -132,10 +147,18 @@ export function statusView(type: string, name: string, s: DeviceStatus, now = Da
   const send = s.lastSend;
   if (send) {
     if (send.ok) {
-      view.sendText = `Last sent ${when(send.at, now)}`;
+      view.sendText = `Sent ${when(send.at, now)}`;
+      view.sendClass = "ok";
     } else {
-      view.sendText = `Last send failed ${when(send.at, now)}: ${shortMessage(send.error) || "unknown error"}`;
-      view.sendClass = "row__desc row__desc--error";
+      view.sendText = `Failed ${when(send.at, now)}: ${shortMessage(send.error, 90) || "unknown error"}`;
+      view.sendClass = "bad";
+    }
+    const m = send.file?.match(/^(.*)\.([A-Za-z0-9]{2,5})$/);
+    view.sendFile = m ? m[1] : send.file ?? "";
+    view.sendFormat = m ? m[2].toUpperCase() : "";
+    if (/\.kepub$/i.test(view.sendFile)) {
+      view.sendFile = view.sendFile.replace(/\.kepub$/i, "");
+      view.sendFormat = "KEPUB";
     }
   }
   return view;

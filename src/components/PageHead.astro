@@ -1,17 +1,15 @@
 ---
-// A page's heading: the amber title (with an italic accent word, if any),
-// a line about it, and its actions in the slot.
+// A page's heading: its title, a line about it, and actions in the slot.
 interface Props {
   title: string;
-  accent?: string;
   sub?: string;
 }
-const { title, accent, sub } = Astro.props;
+const { title, sub } = Astro.props;
 ---
-<div class="page-head">
+<div class="ph">
   <div>
-    <h1 class="page-head__title">{title}{accent && <Fragment> <em>{accent}</em></Fragment>}</h1>
-    {sub && <p class="page-head__sub">{sub}</p>}
+    <h1>{title}</h1>
+    {sub && <p>{sub}</p>}
   </div>
-  {Astro.slots.has("default") && <div class="page-head__actions"><slot /></div>}
+  {Astro.slots.has("default") && <div class="ph__acts"><slot /></div>}
 </div>
