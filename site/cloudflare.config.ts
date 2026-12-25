@@ -7,6 +7,8 @@ export default defineConfig({
 		name: "lyceum-site",
 		compatibilityDate: "2026-12-25",
 		assets: { notFoundHandling: "404-page" },
+		// Temporary home until the site has a domain of its own.
+		domains: ["lyceum.spooky.click"],
 		workersDev: true,
 	},
 });
