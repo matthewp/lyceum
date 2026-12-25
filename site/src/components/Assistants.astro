@@ -1,0 +1,34 @@
+---
+import Chat from "./Chat.astro";
+import Tool from "./Tool.astro";
+---
+<section class="sec" id="assistants">
+  <div class="wrap row">
+    <div class="row__text">
+      <p class="eyebrow"><b>i.</b> AI assistants</p>
+      <h2>Ask for a book. It's on your e-reader.</h2>
+      <p class="sec__lede">Lyceum is an MCP server as well as a website. Connect the assistant you already use, and it can work with your library the way you would, in plain language.</p>
+      <ul class="points">
+        <li><b>Find</b><span>Search by title, author, tag or series. "What haven't I read in Earthsea?"</span></li>
+        <li><b>Add</b><span>Hand it a file through a one-time upload link, or a web address to save an article as an EPUB.</span></li>
+        <li><b>Tidy</b><span>Fix titles, authors, series and tags, look details up on Google Books, and set a cover.</span></li>
+        <li><b>Convert</b><span>Make another format of a book, such as a MOBI from an EPUB.</span></li>
+        <li><b>Send</b><span>Send a book or an article to any of your e-readers by name.</span></li>
+      </ul>
+      <p class="aside">Assistants sign in with OAuth, using the password you set. Nothing to configure by hand.</p>
+    </div>
+
+    <Chat label="An AI assistant checking an e-reader's sign-in and saving an article" big>
+        <p class="msg-u">Is the Note Air still signed in?</p>
+        <div class="tools">
+          <Tool name="list_devices">5 devices</Tool>
+        </div>
+        <p class="msg-a">No. Its Boox sign-in has expired, so sends to it will fail. I can sign it in again: Boox will email you a code. The Palma and the X3 are both fine.</p>
+        <p class="msg-u">Later. Put this on the X3 for the train: lyceum.example/essays/on-libraries</p>
+        <div class="tools">
+          <Tool name="send_url_to_device">article → X3</Tool>
+        </div>
+        <p class="msg-a">Sent. <cite>On Libraries</cite> will show up in Pushed Files on the X3 in about half a minute.</p>
+      </Chat>
+  </div>
+</section>

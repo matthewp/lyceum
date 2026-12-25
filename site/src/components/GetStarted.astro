@@ -1,0 +1,52 @@
+<section class="sec" id="start">
+  <div class="wrap">
+    <p class="eyebrow"><b>v.</b> Get started</p>
+    <h2>Running in a few minutes.</h2>
+    <p class="sec__lede">Lyceum ships as one container image. You need somewhere to run it and a password.</p>
+
+    <div class="start">
+      <ol class="steps">
+        <li>
+          <h3>Run the container</h3>
+          <p>Mount a volume at <code>/data</code> so your library survives restarts. Docker takes the same arguments.</p>
+          <div class="term">
+            <div class="term__bar"><b>podman</b><span>or docker</span></div>
+<pre>podman run -d \
+  -p <span class="s">3000:3000</span> \
+  -v <span class="s">lyceum-data:/data</span> \
+  -e <span class="k">AUTH_PASSWORD</span>=<span class="s">your-secret</span> \
+  -e <span class="k">BASE_URL</span>=<span class="s">https://lyceum.example</span> \
+  ghcr.io/matthewp/lyceum:latest</pre>
+          </div>
+        </li>
+        <li>
+          <h3>Add your books</h3>
+          <p>Open Lyceum, sign in with your password and upload EPUB, PDF, MOBI or AZW3 files. Coming from Calibre? Import the lot in one go:</p>
+          <div class="term">
+            <div class="term__bar"><b>import from Calibre</b><span>optional, run once</span></div>
+<pre>podman run --rm \
+  -v <span class="s">lyceum-data:/data</span> \
+  -e <span class="k">CALIBRE_SERVER_URL</span>=<span class="s">http://calibre:8080</span> \
+  ghcr.io/matthewp/lyceum:latest npm run import</pre>
+          </div>
+        </li>
+        <li>
+          <h3>Connect an assistant and your readers</h3>
+          <p>Give your assistant the <code>/mcp</code> address, add your e-readers on the Devices page, and turn on OPDS and KOSync in Settings if you use them.</p>
+        </li>
+      </ol>
+
+      <div class="envs">
+        <h3>Settings</h3>
+        <table>
+          <tr><td><code>AUTH_PASSWORD</code><span class="req">required</span></td><td>The password for signing in, in the browser and from assistants.</td></tr>
+          <tr><td><code>BASE_URL</code></td><td>The public address of your server, used for sign-in redirects and signed links. Defaults to <code>http://localhost:3000</code>.</td></tr>
+          <tr><td><code>DATA_DIR</code></td><td>Where the database and book files live. Defaults to <code>/data</code>.</td></tr>
+          <tr><td><code>PORT</code></td><td>The port to listen on. Defaults to <code>3000</code>.</td></tr>
+          <tr><td><code>CONVERTER_URL</code></td><td>The address of an ebook-converter-api service, for format conversion.</td></tr>
+          <tr><td><code>CONVERTER_API_KEY</code></td><td>A bearer token for the converter, if it wants one.</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>

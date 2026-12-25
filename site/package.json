@@ -1,0 +1,19 @@
+{
+	"name": "lyceum-site",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "astro dev",
+		"build": "astro build",
+		"preview": "astro preview",
+		"deploy": "astro build && cf deploy dist"
+	},
+	"devDependencies": {
+		"astro": "^7.5.3",
+		"cf": "^1.2.0",
+		"sharp": "^0.34.5"
+	},
+	"volta": {
+		"node": "24.23.0"
+	}
+}
