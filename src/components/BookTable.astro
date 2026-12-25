@@ -4,39 +4,53 @@ import type { BookSummary } from "../storage/types.ts";
 import Cover from "./Cover.astro";
 import Icon from "./Icon.astro";
 import { authorUrl, seriesUrl } from "../lib/catalog.ts";
+import { sendFormats } from "../lib/book-files.ts";
 import { pubYear, seriesNumber } from "../lib/format.ts";
 
-interface Props { books: BookSummary[] }
-const { books } = Astro.props;
+interface Props {
+  books: BookSummary[];
+  /** Books being read, and how far (0–100). */
+  progress: Map<number, number>;
+}
+const { books, progress } = Astro.props;
 ---
-<table class="book-table">
-  <thead>
-    <tr class="book-table__head">
-      <th class="book-table__cover"><span class="visually-hidden">Cover</span></th>
-      <th class="label">Title</th>
-      <th class="label">Author</th>
-      <th class="label book-table__hide-m">Year</th>
-      <th class="label book-table__hide-m">Formats</th>
-      <th class="label"><span class="visually-hidden">Read</span></th>
-    </tr>
-  </thead>
-  <tbody>
-    {books.map((b) => (
-      <tr class="book-table__row">
-        <td class="book-table__cover"><a href={`/app/book/${b.id}`} tabindex="-1"><Cover id={b.id} title={b.title} authors={b.authors} hasCover={b.has_cover} /></a></td>
-        <td>
-          <a class="book-table__title" href={`/app/book/${b.id}`}>{b.title}</a>
-          {b.series && b.series_id != null && (
-            <a class="book-table__sub" href={seriesUrl(b.series_id)}>{b.series}{b.series_index != null && ` · ${seriesNumber(b.series_index)}`}</a>
-          )}
-        </td>
-        <td class="book-table__muted">
-          {b.authors.map((a, i) => <Fragment>{i > 0 && ", "}<a href={authorUrl(a)}>{a}</a></Fragment>)}
-        </td>
-        <td class="book-table__mono book-table__hide-m">{pubYear(b.pubdate)}</td>
-        <td class="book-table__mono book-table__hide-m">{b.formats.join(" · ")}</td>
-        <td class="book-table__read">{b.read_at != null && <span title="Read"><Icon name="check" /><span class="visually-hidden">Read</span></span>}</td>
+<div class="panel results__table">
+  <table class="tbl tbl--catalog">
+    <thead>
+      <tr>
+        <th class="c-cv"><span class="visually-hidden">Cover</span></th>
+        <th>Title</th>
+        <th class="c-au">Author</th>
+        <th class="c-year">Year</th>
+        <th class="c-fmt">Formats</th>
+        <th class="c-st">Status</th>
       </tr>
-    ))}
-  </tbody>
-</table>
+    </thead>
+    <tbody>
+      {books.map((b) => {
+        const pct = progress.get(b.id);
+        return (
+          <tr class:list={{ done: b.read_at != null }}>
+            <td class="c-cv"><Cover id={b.id} title={b.title} authors={b.authors} hasCover={b.has_cover} /></td>
+            <td>
+              <a class="tt" href={`/app/book/${b.id}`}>{b.title}</a>
+              {b.authors.length > 0 && <span class="sub show-s">{b.authors.join(", ")}</span>}
+              {b.series && b.series_id != null && (
+                <a class="sub" href={seriesUrl(b.series_id)}>{b.series}{b.series_index != null && ` · ${seriesNumber(b.series_index)}`}</a>
+              )}
+            </td>
+            <td class="c-au muted">
+              {b.authors.map((a, i) => <Fragment>{i > 0 && ", "}<a href={authorUrl(a)}>{a}</a></Fragment>)}
+            </td>
+            <td class="c-year muted tn">{pubYear(b.pubdate)}</td>
+            <td class="c-fmt"><span class="chips">{sendFormats(b.formats).map((f) => <span class="chip">{f}</span>)}</span></td>
+            <td class="c-st">
+              {b.read_at != null ? <span class="st st--read"><Icon name="check" size={13} />Read</span>
+                : pct != null ? <span class="st st--reading">{pct}%</span> : <span class="st">Unread</span>}
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</div>

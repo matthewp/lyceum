@@ -30,6 +30,7 @@ const reachDesc =
     ? (status.reach?.state === "ready" ? "It's on its File Transfer screen, so books go straight to it." : "It only takes files while File Transfer is open on it. Open File Transfer on the device to send to it.")
     : "Books wait in XT Cloud until it next connects, so being offline is fine.";
 const showReach = device.type === "crosspoint" || !view.reachHidden;
+const reconnectClass = view.expired ? "btn btn--sm btn--primary" : "btn btn--sm";
 // A javascript: link to drag to the bookmarks bar.
 const bookmarklet = `javascript:location.href='${baseUrl}/app/bookmarklet?device=${encodeURIComponent(name)}&url='+encodeURIComponent(location.href)`;
 const reconnectProps = {
@@ -41,76 +42,63 @@ const reconnectProps = {
   startOpen: Astro.url.searchParams.has("reconnect"),
 };
 ---
-<App title={`${name} - Lyceum`} tab="devices">
-  <PageHead title={name} sub={summary.kind}>
-    <form method="post" action="/app/devices/check">
-      <input type="hidden" name="name" value={name}>
-      <input type="hidden" name="back" value={here}>
-      <button type="submit" class="btn check-again" aria-label="Check again" title="Check its sign-in and whether it's taking files"><Icon name="refresh" size={18} /><span class="check-again__label">Check again</span></button>
-    </form>
-    <a class="btn" href="/app/devices"><Icon name="back" size={18} />All devices</a>
-  </PageHead>
-  <div class="rows">
-    {cloud && (
-      <div class="row">
+<App title={`${name} - Lyceum`} tab="devices" crumbs={[{ label: "Devices", href: "/app/devices" }, { label: name }]}>
+  <form slot="actions" method="post" action="/app/devices/check" class="check-again">
+    <input type="hidden" name="name" value={name}>
+    <input type="hidden" name="back" value={here}>
+    <button type="submit" class="btn" aria-label="Check again" title="Check its sign-in and whether it's taking files"><Icon name="refresh" /><span class="hide-s">Check again</span></button>
+  </form>
+  <PageHead title={name} sub={summary.kind} />
+  <div class="stack">
+    <section class="card" aria-labelledby="status">
+      <h2 class="card__h" id="status"><Icon name={device.type === "crosspoint" ? "wifi" : "device"} />Status</h2>
+      {cloud && (
+        <div class="state">
+          <b>Sign-in</b>
+          <div>
+            <span>{status.account ? <span class={view.accountClass}>{view.accountText}</span> : <span class="tag tag--quiet">Not checked yet</span>}</span>
+            <p>{accountDesc}</p>
+          </div>
+          <Reconnector {...reconnectProps} buttonClass={reconnectClass} client:load />
+        </div>
+      )}
+      {showReach && (
+        <div class="state">
+          <b>{device.type === "crosspoint" ? "On the network" : "Device"}</b>
+          <div>
+            <span><span class={view.reachClass}>{view.reachText || "Not checked yet"}</span></span>
+            <p>{reachDesc}</p>
+          </div>
+          {device.type === "crosspoint" && <Reconnector {...reconnectProps} buttonClass="btn btn--sm" client:load />}
+        </div>
+      )}
+      <div class="state">
+        <b>Last send</b>
         <div>
-          <h2 class="row__name">Sign-in</h2>
-          <p class="row__desc">{accountDesc}</p>
-        </div>
-        <div class="row__middle row__middle--stack">
-          <div class="device-status">
-            {status.account
-              ? <span class={view.accountClass}>{view.accountText}</span>
-              : <span class="tag tag--quiet">Not checked</span>}
-          </div>
-          {status.account?.state === "expired" && view.accountNote && <p class="row__desc">{view.accountNote}</p>}
-        </div>
-        <div class="row__actions">
-          <Reconnector {...reconnectProps} buttonClass={`btn btn--small ${view.expired ? "btn--primary" : "btn--secondary"}`} client:load />
+          {view.sendFile && <span class="two"><b><span>{view.sendFile}</span>{view.sendFormat && <span class="chip">{view.sendFormat}</span>}</b></span>}
+          <p class={view.sendClass}>{view.sendText}</p>
         </div>
       </div>
-    )}
-    {showReach && (
-      <div class="row">
+    </section>
+
+    <section class="card" aria-labelledby="connection">
+      <h2 class="card__h" id="connection"><Icon name="link" />Connection</h2>
+      <dl class="kv kv--first">
+        <dt>Type</dt><dd>{summary.type}</dd>
+        <dt>Reached via</dt><dd>{summary.via}</dd>
+        <dt>{device.type === "crosspoint" ? "Address" : "Account"}</dt><dd class:list={{ mono: device.type === "crosspoint" }}>{summary.detail || "—"}</dd>
+      </dl>
+      <p class="card__foot"><span class="grow">{device.type === "crosspoint" ? "If its address changes, sending finds it again." : "The account books are sent through."}</span></p>
+    </section>
+
+    <section class="card hide-s" aria-labelledby="bookmarklet">
+      <h2 class="card__h" id="bookmarklet"><Icon name="send" />Bookmarklet</h2>
+      <div class="setting__row">
         <div>
-          <h2 class="row__name">{device.type === "crosspoint" ? "On the network" : "Device"}</h2>
-          <p class="row__desc">{reachDesc}</p>
+          <p>Drag it to your bookmarks bar. Click it on any article to send the article to {name} as an EPUB. Clicking it here does nothing.</p>
         </div>
-        <div class="row__middle row__middle--stack">
-          <div class="device-status">
-            <span class={view.reachClass}>{view.reachText || "Not checked"}</span>
-          </div>
-        </div>
-        {device.type === "crosspoint" && (
-          <div class="row__actions">
-            <Reconnector {...reconnectProps} buttonClass="btn btn--small btn--secondary" client:load />
-          </div>
-        )}
+        <a href={bookmarklet} draggable="true" class="drag" onclick="return false"><Icon name="link" />Send to {name}</a>
       </div>
-    )}
-    <div class="row">
-      <div>
-        <h2 class="row__name">Last send</h2>
-        <p class="row__desc">{status.lastSend?.file ? status.lastSend.file : "Books and articles sent to it show here."}</p>
-      </div>
-      <div class="row__middle"><p class={view.sendClass}>{view.sendText}</p></div>
-    </div>
-    <div class="row">
-      <div>
-        <h2 class="row__name">Reached at</h2>
-        <p class="row__desc">{device.type === "crosspoint" ? "Its address on the network. If it changes, sending finds it again." : "The account books are sent through."}</p>
-      </div>
-      <div class="row__middle"><span class="row__detail">{summary.detail || "—"}</span></div>
-    </div>
-    <div class="row">
-      <div>
-        <h2 class="row__name">Bookmarklet</h2>
-        <p class="row__desc">Drag the button to your bookmarks bar. Click it on any article to send the article to {name} as an EPUB.</p>
-      </div>
-      <div class="row__middle">
-        <a href={bookmarklet} draggable="true" class="btn btn--secondary bookmarklet" onclick="return false"><Icon name="send" />Send to {name}</a>
-        <span class="row__desc">Drag it; clicking it here does nothing.</span>
-      </div>
-    </div>
+    </section>
   </div>
 </App>

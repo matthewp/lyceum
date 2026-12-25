@@ -8,6 +8,9 @@ import { storage } from "../../lib/context.ts";
 import { bookId } from "../../lib/book-id.ts";
 import { json } from "../../lib/http.ts";
 import { logger } from "../../logger.ts";
+import Icon from "../../components/Icon.astro";
+import { sendFormats } from "../../lib/book-files.ts";
+import { languageName, longDate, pubYear, seriesNumber } from "../../lib/format.ts";
 
 const log = logger.child({ module: "view" });
 
@@ -28,20 +31,29 @@ try {
 }
 
 const formats = book.formats ?? [];
+const year = pubYear(book.pubdate);
+const about = [
+  book.series && { k: "Series", v: `${book.series}${book.series_index != null ? ` · ${seriesNumber(book.series_index).replace("Book ", "")}` : ""}` },
+  (year || book.publisher) && { k: "Published", v: [year, book.publisher].filter(Boolean).join(" · ") },
+  book.languages?.length && { k: "Language", v: book.languages.map(languageName).join(", ") },
+  longDate(book.timestamp) && { k: "Added", v: longDate(book.timestamp) },
+].filter(Boolean) as { k: string; v: string }[];
 ---
-<Plain title={`${book.title} - Lyceum`} styles={["/public/css/books.css", "/public/css/book.css"]}>
-  <BookHero book={{ ...book, has_cover: cover !== "" }} coverSrc={cover || undefined} />
-  <section class="trio trio--view">
-    <div class="trio__col trio__col--under"></div>
-    <div class="trio__col">
-      <h2 class="label trio__heading">Files</h2>
-      <p class="hero__tags">{formats.length > 0 ? formats.map((f) => <span class="tag tag--link">{f}</span>) : <span class="status">None yet</span>}</p>
+<Plain title={`${book.title} - Lyceum`} styles={["/public/css/library.css", "/public/css/book.css"]} wide>
+  <div class="view">
+    <BookHero book={{ ...book, has_cover: cover !== "" }} coverSrc={cover || undefined} />
+    <div class="cols cols--two">
+      <section class="card" aria-labelledby="files">
+        <h2 class="card__h" id="files"><Icon name="download" />Files</h2>
+        {formats.length > 0
+          ? <div class="card__text"><span class="chips">{sendFormats(formats).map((f) => <span class="chip">{f}</span>)}</span></div>
+          : <p class="card__text">None yet.</p>}
+      </section>
+      <section class="card" aria-labelledby="about">
+        <h2 class="card__h" id="about"><Icon name="text" />About</h2>
+        {book.comments ? <div class="prose" set:html={book.comments} /> : <p class="card__text">No description.</p>}
+        {about.length > 0 && <dl class="kv">{about.map((r) => <Fragment><dt>{r.k}</dt><dd>{r.v}</dd></Fragment>)}</dl>}
+      </section>
     </div>
-  </section>
-  {book.comments && (
-    <section class="about">
-      <h2 class="label">About this book</h2>
-      <div class="about__text" set:html={book.comments} />
-    </section>
-  )}
+  </div>
 </Plain>

@@ -1,60 +1,134 @@
 ---
-import { asset } from "../lib/asset.ts";
-// The signed-in app: the masthead (logo, Shelves / Catalog / Devices, then
-// search, Add, settings and theme), and the page under it.
+// The signed-in app: the sidebar (search, the sections, the library by
+// status, series in progress, the theme), the top bar (where you are and
+// the page's actions), and on phones a tab bar instead of the sidebar.
 import Document from "./Document.astro";
 import Icon from "../components/Icon.astro";
+import Meter from "../components/Meter.astro";
 import { SearchBox, ThemeToggle } from "../machines/shell.lucy";
+import { asset } from "../lib/asset.ts";
+import { storage } from "../lib/context.ts";
+import { shellFor } from "../lib/shell.ts";
+import { catalogUrl, seriesUrl, type CatalogState, type Status } from "../lib/catalog.ts";
+import type { IconName } from "../lib/icons.ts";
 
-type Tab = "shelves" | "catalog" | "devices";
+type Tab = "shelves" | "catalog" | "devices" | "settings";
+
+interface Crumb { label: string; href?: string }
 
 interface Props {
   title: string;
-  /** The tab the page belongs to, if any. */
-  tab?: Tab;
-  /** The utility the page is, if it is one. */
-  utility?: "add" | "settings";
-  /** What the search field shows. */
-  query?: string;
+  /** The section the page belongs to. */
+  tab: Tab;
+  /** Where the page is, for the top bar. The last is the page itself. */
+  crumbs?: Crumb[];
+  /** The catalog's facets, when the page is the catalog. */
+  catalog?: CatalogState;
 }
 
-const { title, tab, utility, query = "" } = Astro.props;
+const { title, tab, catalog } = Astro.props;
+const shell = await shellFor(Astro.request, storage);
+const { stats, devices } = shell;
 
-const styles = [
-  "/public/css/base.css",
-  "/public/css/controls.css",
-  "/public/css/shell.css",
-  "/public/css/books.css",
-  "/public/css/book.css",
-  "/public/css/rows.css",
+const tabs: { id: Tab; href: string; label: string; icon: IconName }[] = [
+  { id: "shelves", href: "/app", label: "Shelves", icon: "shelves" },
+  { id: "catalog", href: "/app/catalog", label: "Catalog", icon: "catalog" },
+  { id: "devices", href: "/app/devices", label: "Devices", icon: "device" },
+  { id: "settings", href: "/app/settings", label: "Settings", icon: "settings" },
 ];
+const crumbs: Crumb[] = Astro.props.crumbs ?? [{ label: tabs.find((t) => t.id === tab)!.label }];
+const parent = crumbs.length > 1 ? crumbs[crumbs.length - 2] : null;
 
-const tabs: { id: Tab; href: string; label: string }[] = [
-  { id: "shelves", href: "/app", label: "Shelves" },
-  { id: "catalog", href: "/app/catalog", label: "Catalog" },
-  { id: "devices", href: "/app/devices", label: "Devices" },
-];
+// The library by status. On the catalog they're its Status facet, so they
+// keep its other facets, and picking the one that's on turns it off.
+const statusLink = (status: Status) => {
+  const on = catalog?.status === status;
+  const href = catalog ? catalogUrl(catalog, { status: on ? "all" : status }) : `/app/catalog?status=${status}`;
+  return { href, on };
+};
+const statuses = [
+  ...(shell.reading.length > 0 || catalog?.status === "reading"
+    ? [{ id: "reading" as const, label: "Reading", count: shell.reading.length, dot: "dot dot--reading" }]
+    : []),
+  { id: "unread" as const, label: "Unread", count: stats.unread, dot: "dot" },
+  { id: "read" as const, label: "Read", count: stats.read, dot: "dot dot--read" },
+].map((s) => ({ ...s, ...statusLink(s.id) }));
+
+const deviceBadge = devices.attention > 0
+  ? { text: `${devices.attention} of ${devices.total}`, alert: true, title: `${devices.attention} need${devices.attention === 1 ? "s" : ""} signing in again` }
+  : devices.total > 0 ? { text: String(devices.total), alert: false, title: undefined } : null;
+const query = catalog?.q ?? "";
 ---
-<Document title={title} styles={styles}>
-  <header class="masthead">
-    <a href="/app" class="brand"><img src={asset("/public/logo.webp")} alt="" class="brand__logo"><span class="wordmark brand__wordmark" role="img" aria-label="Lyceum"></span></a>
-    <nav class="tabs" aria-label="Sections">
+<Document title={title} styles={["/public/css/shell.css", "/public/css/library.css", "/public/css/book.css", "/public/css/panels.css"]}>
+  <div class="app">
+    <aside class="side" aria-label="Library">
+      <a href="/app" class="brand"><img src={asset("/public/logo.webp")} alt=""><span class="wordmark" role="img" aria-label="Lyceum"></span></a>
+      <button type="button" class:list={["find", { "find--query": query }]} data-search-open>
+        <Icon name="search" />
+        <span>{query || "Search library"}</span>
+        <kbd>Ctrl K</kbd>
+      </button>
+      <nav class="nav" aria-label="Sections">
+        {tabs.map((t) => (
+          <a href={t.href} aria-current={tab === t.id ? "page" : undefined}>
+            <Icon name={t.icon} size={17} />{t.label}
+            {t.id === "catalog" && <i>{stats.books}</i>}
+            {t.id === "devices" && deviceBadge && <i class:list={{ alert: deviceBadge.alert }} title={deviceBadge.title}>{deviceBadge.text}</i>}
+          </a>
+        ))}
+      </nav>
+      {stats.books > 0 && (
+        <Fragment>
+          <h2 class="side__heading">Status</h2>
+          <nav class="nav nav--sub" aria-label="By status">
+            {statuses.map((s) => (
+              <a href={s.href} aria-current={s.on ? "true" : undefined}><span class={s.dot}></span><span class="name">{s.label}</span><i>{s.count}</i></a>
+            ))}
+          </nav>
+        </Fragment>
+      )}
+      {shell.series.length > 0 && (
+        <Fragment>
+          <h2 class="side__heading">Series in progress</h2>
+          <nav class="nav nav--sub" aria-label="Series in progress">
+            {shell.series.map((s) => (
+              <a href={seriesUrl(s.id)} aria-current={catalog?.seriesId === s.id ? "true" : undefined} title={`${s.name}: ${s.read} of ${s.total} read`}>
+                <span class="name">{s.name}</span><Meter read={s.read} total={s.total} />
+              </a>
+            ))}
+          </nav>
+        </Fragment>
+      )}
+      <div class="side__foot nav">
+        <ThemeToggle client:load />
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="top">
+        <a href="/app" class="mlogo" aria-label="Lyceum"><img src={asset("/public/logo.webp")} alt=""><span class="wordmark"></span></a>
+        <nav class="crumbs" aria-label="You are here">
+          {crumbs.map((c, i) => (
+            <Fragment>
+              {i > 0 && <Icon name="next" size={13} />}
+              {i === crumbs.length - 1 ? <b>{c.label}</b> : <a href={c.href}>{c.label}</a>}
+            </Fragment>
+          ))}
+        </nav>
+        <button type="button" class="btn btn--ghost btn--icon top__search" aria-label="Search" data-search-open><Icon name="search" size={18} /></button>
+        <slot name="actions" />
+      </header>
+      <main class="body">
+        {parent?.href && <nav class="subcrumbs" aria-label="Back"><a href={parent.href}><Icon name="prev" size={15} />{parent.label}</a></nav>}
+        <slot />
+      </main>
+    </div>
+
+    <nav class="tabbar" aria-label="Sections">
       {tabs.map((t) => (
-        <a href={t.href} class:list={["tabs__tab", { "tabs__tab--current": tab === t.id }]} aria-current={tab === t.id ? "page" : undefined}>{t.label}</a>
+        <a href={t.href} aria-current={tab === t.id ? "page" : undefined}><Icon name={t.icon} size={21} />{t.label}</a>
       ))}
     </nav>
-    <div class="utilities">
-      <SearchBox query={query} client:load />
-      <a href="/app/add" class="btn btn--primary add-button" aria-label="Add a book" aria-current={utility === "add" ? "page" : undefined}>
-        <Icon name="plus" size={22} /><span class="add-button__label">Add</span>
-      </a>
-      <a href="/app/settings" class:list={["utility", { "utility--current": utility === "settings" }]} aria-label="Settings" aria-current={utility === "settings" ? "page" : undefined}>
-        <Icon name="settings" size={22} />
-      </a>
-      <ThemeToggle client:load />
-    </div>
-  </header>
-  <main>
-    <slot />
-  </main>
+  </div>
+  <SearchBox query={query} client:load />
 </Document>

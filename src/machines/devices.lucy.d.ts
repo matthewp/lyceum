@@ -1,33 +1,16 @@
 export type DeviceRowState = 'ready';
 export type DeviceRowEventName = 'remove';
+export type DeviceRowContextKey = 'name' | 'typeLabel' | 'href' | 'removeLabel' | 'detail' | 'detailClass' | 'via' | 'rowClass' | 'deviceIconHidden' | 'wifiIconHidden' | 'accountText' | 'accountClass' | 'accountHidden' | 'accountNote' | 'reachText' | 'reachClass' | 'reachHidden' | 'uncheckedHidden' | 'reconnectLabel' | 'reconnectHref' | 'reconnectHidden' | 'reconnectClass' | 'sendFile' | 'sendFileHidden' | 'sendFormat' | 'sendFormatHidden' | 'sendText' | 'sendClass' | 'sentIconHidden' | 'failedIconHidden' | 'hint' | 'hintHidden';
 export interface DeviceRowInput {
-  name: unknown;
-  kind: unknown;
-  detail: unknown;
-  href: unknown;
-  removeLabel: unknown;
-  accountText: unknown;
-  accountClass: unknown;
-  accountHidden: unknown;
-  accountNote: unknown;
-  reachText: unknown;
-  reachClass: unknown;
-  reachHidden: unknown;
-  hint: unknown;
-  hintHidden: unknown;
-  sendText: unknown;
-  sendClass: unknown;
-  reconnectLabel: unknown;
-  reconnectHref: unknown;
-  reconnectHidden: unknown;
+  device: unknown;
 }
 
-export interface CreateDeviceRowOptions<TContext extends Record<string, any> & DeviceRowInput, TEvent extends { type: DeviceRowEventName }> {
+export interface CreateDeviceRowOptions<TContext extends Record<DeviceRowContextKey, any> & DeviceRowInput, TEvent extends { type: DeviceRowEventName }> {
   context: TContext;
   parent?: { send(event: { type: 'askRemove'; data?: unknown }): void };
 }
 
-export interface DeviceRowMachine<TContext extends Record<string, any> & DeviceRowInput, TEvent extends { type: DeviceRowEventName }> {
+export interface DeviceRowMachine<TContext extends Record<DeviceRowContextKey, any> & DeviceRowInput, TEvent extends { type: DeviceRowEventName }> {
   state: DeviceRowState;
   context: TContext;
   dom: DocumentFragment;
@@ -38,7 +21,7 @@ export interface DeviceRowMachine<TContext extends Record<string, any> & DeviceR
   stop(): void;
 }
 
-export function createDeviceRow<TContext extends Record<string, any> & DeviceRowInput = Record<string, any> & DeviceRowInput, TEvent extends { type: DeviceRowEventName } = { type: DeviceRowEventName }>(options: CreateDeviceRowOptions<TContext, TEvent>): DeviceRowMachine<TContext, TEvent>;
+export function createDeviceRow<TContext extends Record<DeviceRowContextKey, any> & DeviceRowInput = Record<DeviceRowContextKey, any> & DeviceRowInput, TEvent extends { type: DeviceRowEventName } = { type: DeviceRowEventName }>(options: CreateDeviceRowOptions<TContext, TEvent>): DeviceRowMachine<TContext, TEvent>;
 
 export type PickButtonState = 'ready';
 export type PickButtonEventName = 'pick';
@@ -67,9 +50,10 @@ export function createPickButton<TContext extends Record<string, any> & PickButt
 
 export type DeviceManagerState = 'seeding' | 'counting' | 'idle' | 'confirmingRemove' | 'removing' | 'adding.clearing' | 'adding.details' | 'adding.checkingDetails' | 'adding.connecting' | 'adding.seedingPicks' | 'adding.verifying' | 'adding.checkingCode' | 'adding.confirming';
 export type DeviceManagerEventName = 'openAdd' | 'askRemove' | 'cancel' | 'escape' | 'backdrop' | 'confirm' | 'typeChange' | 'submit' | 'picked';
-export type DeviceManagerContextKey = 'rows' | 'devices' | 'keys' | 'removeLabel' | 'count' | 'listHidden' | 'emptyHidden' | 'target' | 'targetName' | 'removeErrorHidden' | 'removing' | 'removeError' | 'type' | 'addErrorHidden' | 'busy' | 'victim' | 'picks' | 'fieldsHidden' | 'stepTwoHidden' | 'submitLabel' | 'submitHidden' | 'emailHidden' | 'regionHidden' | 'passwordHidden' | 'addressHidden' | 'fields' | 'addError' | 'message' | 'found' | 'picksHidden' | 'codeHidden' | 'codeLabel' | 'code';
+export type DeviceManagerContextKey = 'rows' | 'devices' | 'keys' | 'clicks' | 'removeLabel' | 'summary' | 'attention' | 'attentionHidden' | 'listHidden' | 'emptyHidden' | 'target' | 'targetName' | 'removeErrorHidden' | 'removing' | 'removeError' | 'type' | 'addErrorHidden' | 'busy' | 'victim' | 'picks' | 'fieldsHidden' | 'stepTwoHidden' | 'submitLabel' | 'submitHidden' | 'emailHidden' | 'regionHidden' | 'passwordHidden' | 'addressHidden' | 'fields' | 'addError' | 'message' | 'found' | 'picksHidden' | 'codeHidden' | 'code';
 export interface DeviceManagerInput {
   devices: unknown;
+  checked: unknown;
 }
 
 export interface CreateDeviceManagerOptions<TContext extends Record<DeviceManagerContextKey, any> & DeviceManagerInput, TEvent extends { type: DeviceManagerEventName }> {
@@ -91,7 +75,7 @@ export function createDeviceManager<TContext extends Record<DeviceManagerContext
 
 export type ReconnectorState = 'starting' | 'closed' | 'open.clearing' | 'open.details' | 'open.checkingDetails' | 'open.connecting' | 'open.seedingPicks' | 'open.verifying' | 'open.checkingCode' | 'open.confirming' | 'open.finished';
 export type ReconnectorEventName = 'reconnect' | 'cancel' | 'escape' | 'backdrop' | 'submit' | 'picked';
-export type ReconnectorContextKey = 'keys' | 'errorHidden' | 'emailHidden' | 'regionHidden' | 'passwordHidden' | 'addressHidden' | 'busy' | 'victim' | 'picks' | 'fieldsHidden' | 'stepTwoHidden' | 'submitLabel' | 'submitHidden' | 'fields' | 'error' | 'message' | 'found' | 'code' | 'picksHidden' | 'codeHidden' | 'codeLabel';
+export type ReconnectorContextKey = 'keys' | 'errorHidden' | 'emailHidden' | 'regionHidden' | 'passwordHidden' | 'addressHidden' | 'busy' | 'victim' | 'picks' | 'fieldsHidden' | 'stepTwoHidden' | 'submitLabel' | 'submitHidden' | 'fields' | 'error' | 'message' | 'found' | 'code' | 'picksHidden' | 'codeHidden';
 export interface ReconnectorInput {
   name: unknown;
   type: unknown;
@@ -120,7 +104,7 @@ export interface ReconnectorMachine<TContext extends Record<ReconnectorContextKe
 export function createReconnector<TContext extends Record<ReconnectorContextKey, any> & ReconnectorInput = Record<ReconnectorContextKey, any> & ReconnectorInput, TEvent extends { type: ReconnectorEventName } = { type: ReconnectorEventName }>(options: CreateReconnectorOptions<TContext, TEvent>): ReconnectorMachine<TContext, TEvent>;
 
 // Each machine with a view as a component: its props are its context.
-export type DeviceRowProps = Record<string, unknown> & DeviceRowInput;
+export type DeviceRowProps = Partial<Record<DeviceRowContextKey, unknown>> & DeviceRowInput;
 export declare const DeviceRow: (props: DeviceRowProps) => unknown;
 export type PickButtonProps = Record<string, unknown> & PickButtonInput;
 export declare const PickButton: (props: PickButtonProps) => unknown;

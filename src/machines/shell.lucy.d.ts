@@ -1,6 +1,6 @@
 export type SearchBoxState = 'starting' | 'closed' | 'opened';
-export type SearchBoxEventName = 'open' | 'searchKey' | 'close' | 'escape';
-export type SearchBoxContextKey = 'keys' | 'formClass';
+export type SearchBoxEventName = 'open' | 'searchKey' | 'close' | 'escape' | 'backdrop';
+export type SearchBoxContextKey = 'keys';
 export interface SearchBoxInput {
   query: unknown;
 }

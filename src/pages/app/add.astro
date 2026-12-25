@@ -2,6 +2,7 @@
 // Add: upload a book. It opens the book's page once it's in.
 import App from "../../layouts/App.astro";
 import PageHead from "../../components/PageHead.astro";
+import Icon from "../../components/Icon.astro";
 import { UploadForm } from "../../machines/forms.lucy";
 import { storage } from "../../lib/context.ts";
 import { redirect, uploadedFile } from "../../lib/http.ts";
@@ -30,18 +31,16 @@ if (Astro.request.method === "POST") {
   }
 }
 ---
-<App title="Add a book - Lyceum" utility="add">
-  <PageHead title="Add a" accent="book" sub="It opens on its own page once it's in, ready to send to a device." />
-  <div class="rows">
-    <div class="row row--top">
-      <div>
-        <h2 class="row__name">From a file</h2>
-        <p class="row__desc">The title, authors and cover are read from the file. EPUB has the most to read.</p>
+<App title="Add a book - Lyceum" tab="shelves" crumbs={[{ label: "Shelves", href: "/app" }, { label: "Add a book" }]}>
+  <PageHead title="Add a book" sub="It opens on its own page once it's in, ready to send to a device." />
+  <div class="stack">
+    {error && <p class="note note--error" role="alert">{error}</p>}
+    <section class="card" aria-labelledby="from-file">
+      <h2 class="card__h" id="from-file"><Icon name="upload" />From a file</h2>
+      <p class="setting__desc">The title, authors and cover are read from the file. EPUB has the most to read.</p>
+      <div class="setting__fields setting__fields--one">
+        <UploadForm label="Add to the library" accept={ACCEPT} formClass="upload" client:load />
       </div>
-      <div class="row__form">
-        <UploadForm label="Add to the library" accept={ACCEPT} client:load />
-        {error && <p class="note note--error" role="alert">{error}</p>}
-      </div>
-    </div>
+    </section>
   </div>
 </App>

@@ -4,7 +4,7 @@ export const sendArticle = (ctx) => postJson("/app/bookmarklet", { device: ctx.d
 export const sendingText = (ctx) => `Sending to ${ctx.deviceName}…`;
 export const updatingText = () => "Updating device address…";
 export const sentText = (ctx) => `Sent “${ctx.title.title}” to ${ctx.deviceName}.`;
-export const failedText = (ctx, ev) => `Error: ${ev.data?.message ?? "Something went wrong."}`;
+export const failedText = (ctx, ev) => `Couldn't send it: ${ev.data?.message ?? "something went wrong."}`;
 
 export const pendingClass = () => "sending__status";
 export const successClass = () => "sending__status sending__status--success";
@@ -35,5 +35,5 @@ export const updateAddress = (ctx) =>
 export const tenSeconds = () => 10;
 export const tick = (ctx) => ctx.seconds - 1;
 export const isOver = (ctx) => ctx.seconds <= 0;
-export const countdownText = (ctx) => `Redirecting in ${ctx.seconds}s…`;
+export const countdownText = (ctx) => `Back to the article in ${ctx.seconds}s…`;
 export const goBack = () => history.back();

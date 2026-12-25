@@ -1,8 +1,13 @@
 ---
+// Devices: each e-reader, its sign-in and whether it's taking files, where
+// it's reached, its last send; and the bookmarklets.
 import App from "../../../layouts/App.astro";
+import Icon from "../../../components/Icon.astro";
 import { DeviceManager } from "../../../machines/devices.lucy";
 import { deviceStatuses, getDevice, listDevices } from "../../../devices/index.ts";
+import { baseUrl } from "../../../lib/context.ts";
 import { deviceSummary, statusView } from "../../../lib/device-summary.ts";
+import { ago } from "../../../lib/format.ts";
 
 // Each device's sign-in and reachability, checked at once (a few seconds
 // at most, then cached for a few minutes), and its last send.
@@ -11,7 +16,33 @@ const devices = listDevices().map(({ name }) => {
   const device = getDevice(name)!;
   return { ...deviceSummary(device), ...statusView(device.type, name, statuses.get(name) ?? {}) };
 });
+const checkedAt = Math.min(...[...statuses.values()].map((s) => s.checkedAt ?? Infinity));
+const checked = Number.isFinite(checkedAt) ? ago(checkedAt) : "";
+// A javascript: link to drag to the bookmarks bar.
+const bookmarklet = (name: string) => `javascript:location.href='${baseUrl}/app/bookmarklet?device=${encodeURIComponent(name)}&url='+encodeURIComponent(location.href)`;
 ---
 <App title="Devices - Lyceum" tab="devices">
-  <DeviceManager devices={devices} client:load />
+  <Fragment slot="actions">
+    {devices.length > 0 && (
+      <form method="post" action="/app/devices/check" class="check-again">
+        <input type="hidden" name="back" value="/app/devices">
+        <button type="submit" class="btn" title="Check each device's sign-in and whether it's taking files" aria-label="Check again"><Icon name="refresh" /><span class="hide-s">Check again</span></button>
+      </form>
+    )}
+    <button type="button" class="btn btn--primary" data-add-device><Icon name="plus" />Add device</button>
+  </Fragment>
+  <DeviceManager devices={devices} checked={checked} client:load />
+  {devices.length > 0 && (
+    <div class="panel help hide-s">
+      <div>
+        <b>Send from any page</b>
+        <p>Each device has a bookmarklet. Drag it to your bookmarks bar, then click it on an article to send the article to that device as an EPUB.</p>
+      </div>
+      <div class="help__drags">
+        {devices.map((d) => (
+          <a class="drag" href={bookmarklet(d.name)} draggable="true" onclick="return false" title="Drag to your bookmarks bar"><Icon name="link" />Send to {d.name}</a>
+        ))}
+      </div>
+    </div>
+  )}
 </App>

@@ -105,12 +105,16 @@ test("statusView: CrossPoint not in transfer mode is grey with a hint, never an 
 test("statusView: last send, sent and failed", () => {
   const now = Date.UTC(2026, 11, 24, 12);
   const sent = statusView("boox", "B", { lastSend: { at: now - 2 * 3600_000, ok: true } }, now);
-  assert.equal(sent.sendText, "Last sent 2 hours ago");
+  assert.equal(sent.sendText, "Sent 2 hours ago");
+  assert.equal(sent.sendClass, "ok");
   const failed = statusView("boox", "B", { lastSend: { at: now - 60_000, ok: false, error: "the sign-in has expired" } }, now);
-  assert.equal(failed.sendText, "Last send failed 1 minute ago: the sign-in has expired");
-  assert.match(failed.sendClass, /row__desc--error/);
+  assert.equal(failed.sendText, "Failed 1 minute ago: the sign-in has expired");
+  assert.equal(failed.sendClass, "bad");
   const old = statusView("boox", "B", { lastSend: { at: Date.UTC(2026, 11, 6), ok: true } }, now);
-  assert.equal(old.sendText, "Last sent on 6 Dec");
+  assert.equal(old.sendText, "Sent on 6 Dec");
+  const named = statusView("boox", "B", { lastSend: { at: now, ok: true, file: "Dune - Frank Herbert.kepub.epub" } }, now);
+  assert.equal(named.sendFile, "Dune - Frank Herbert");
+  assert.equal(named.sendFormat, "KEPUB");
 });
 
 test("statusView: Xteink presence only when the cloud reports it", () => {

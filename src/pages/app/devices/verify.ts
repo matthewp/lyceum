@@ -12,7 +12,7 @@ export const POST: APIRoute = async ({ request }) => {
     const status = (await deviceStatuses([device.name], { check: false })).get(device.name) ?? {};
     // It just signed in.
     if (!status.account && device.type !== "crosspoint") status.account = { state: "signed_in" };
-    return json({ type: device.type, ...deviceSummary(device), ...statusView(device.type, device.name, status) });
+    return json({ ...deviceSummary(device), ...statusView(device.type, device.name, status) });
   } catch (e: any) {
     return json({ error: e.message }, 400);
   }

@@ -2,6 +2,7 @@
 // Settings: how the app looks, the OPDS and KOSync servers, signing out.
 import App from "../../layouts/App.astro";
 import PageHead from "../../components/PageHead.astro";
+import Icon from "../../components/Icon.astro";
 import { Appearance } from "../../machines/shell.lucy";
 import { CopyButton } from "../../machines/forms.lucy";
 import { getOpdsSettings } from "../../opds.ts";
@@ -23,6 +24,7 @@ const servers = [
     action: "/app/settings/opds",
     settings: opds,
     usernamePlaceholder: "lyceum",
+    icon: "catalog" as const,
   },
   {
     id: "kosync",
@@ -33,67 +35,68 @@ const servers = [
     action: "/app/settings/kosync",
     settings: kosync,
     usernamePlaceholder: "reader",
+    icon: "book" as const,
   },
 ];
 ---
-<App title="Settings - Lyceum" utility="settings">
-  <PageHead title="Settings" />
-  <div class="rows">
-    {(success || error) && (
-      <div class="rows__flash">
-        {success ? <p class="note note--success" role="status">{success}</p> : <p class="note note--error" role="alert">{error}</p>}
-      </div>
-    )}
+<App title="Settings - Lyceum" tab="settings">
+  <PageHead title="Settings" sub="How Lyceum looks, and the servers reader apps connect to." />
+  <div class="stack">
+    {success && <p class="note note--success" role="status">{success}</p>}
+    {error && <p class="note note--error" role="alert">{error}</p>}
 
-    <div class="row">
-      <div>
-        <h2 class="row__name">Appearance</h2>
-        <p class="row__desc">System follows this device's light or dark setting.</p>
+    <section class="card" aria-labelledby="appearance">
+      <h2 class="card__h" id="appearance"><Icon name="sun" />Appearance</h2>
+      <div class="setting__row">
+        <div>
+          <b>Theme</b>
+          <p>System follows this device's light or dark setting.</p>
+        </div>
+        <Appearance client:load />
       </div>
-      <div class="row__middle"><Appearance client:load /></div>
-    </div>
+    </section>
 
     {servers.map((s) => (
-      <form method="POST" action={s.action} class="row row--top setting" data-enabled={s.settings.enabled ? "" : undefined}>
-        <div>
-          <h2 class="row__name">
-            {s.name}
-            <label class="switch">
-              <input class="switch__input" type="checkbox" name="enabled" value="true" checked={s.settings.enabled} aria-label={`${s.name} on`}>
-              <span class="switch__track"></span>
-            </label>
-          </h2>
-          <p class="row__desc">{s.desc}</p>
-        </div>
-        <div class="row__form">
-          <div class="setting__fields row__form">
-            <div class="field">
-              <span class="label">{s.urlLabel}</span>
-              <div class="copyable">
-                <span class="copyable__text">{s.url}</span>
-                <CopyButton text={s.url} look="app" client:load />
-              </div>
+      <form method="POST" action={s.action} class="card setting" data-off={s.settings.enabled ? undefined : ""} aria-labelledby={`${s.id}-title`}>
+        <h2 class="card__h" id={`${s.id}-title`}>
+          <Icon name={s.icon} />{s.name}
+          <label class="switch" title={s.settings.enabled ? "On" : "Off"}>
+            <input class="switch__input" type="checkbox" name="enabled" value="true" checked={s.settings.enabled} aria-label={`${s.name} on`}>
+            <span class="switch__track"></span>
+          </label>
+        </h2>
+        <p class="setting__desc">{s.desc}</p>
+        <div class="setting__fields">
+          <div class="field field--wide">
+            <span class="field__label">{s.urlLabel}</span>
+            <div class="copyable">
+              <span class="copyable__text">{s.url}</span>
+              <CopyButton text={s.url} client:load />
             </div>
-            <label class="field">
-              <span class="label">Username</span>
-              <input class="input" name="username" type="text" value={s.settings.username ?? ""} placeholder={s.usernamePlaceholder} autocomplete="off">
-            </label>
-            <label class="field">
-              <span class="label">Password</span>
-              <input class="input" name="password" type="password" placeholder={s.settings.hasPassword ? "Leave blank to keep the current one" : "Set a password"} autocomplete="new-password">
-            </label>
           </div>
-          <button type="submit" class="btn btn--primary setting__save">Save</button>
+          <label class="field">
+            <span class="field__label">Username</span>
+            <input class="input" name="username" type="text" value={s.settings.username ?? ""} placeholder={s.usernamePlaceholder} autocomplete="off">
+          </label>
+          <label class="field">
+            <span class="field__label">Password</span>
+            <input class="input" name="password" type="password" placeholder={s.settings.hasPassword ? "Leave blank to keep it" : "Set a password"} autocomplete="new-password">
+          </label>
+        </div>
+        <div class="card__foot">
+          <span class="grow">{s.settings.enabled ? "On." : "Off."} The switch takes effect when you save.</span>
+          <button type="submit" class="btn btn--primary">Save</button>
         </div>
       </form>
     ))}
 
-    <form method="POST" action="/app/logout" class="row">
-      <div>
-        <h2 class="row__name">Sign out</h2>
-        <p class="row__desc">Of this browser. Reader apps, devices and AI assistants stay connected.</p>
-      </div>
-      <div class="row__middle">
+    <form method="POST" action="/app/logout" class="card" aria-labelledby="signout">
+      <h2 class="card__h" id="signout"><Icon name="logout" />Sign out</h2>
+      <div class="setting__row">
+        <div>
+          <b>This browser</b>
+          <p>Reader apps, devices and AI assistants stay connected.</p>
+        </div>
         <button type="submit" class="btn">Sign out</button>
       </div>
     </form>

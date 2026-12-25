@@ -17,7 +17,7 @@ machine addressButton {
   }
 
   view {
-    <button type="button" class="btn btn--secondary choices__item" on:click={pick}>{address}</button>
+    <button type="button" class="btn" on:click={pick}>{address}</button>
   }
 }
 
@@ -93,14 +93,12 @@ machine bookmarkletSend {
   final state done {}
 
   view {
-    <div class="band">
-      <div class="sending">
-        <span class="btn__spinner" hidden={spinnerHidden}></span>
-        <p class={statusClass} role="status">{status}</p>
-        <div class="choices">{addresses}</div>
-        <p class="sending__countdown" hidden={countdownHidden}>{countdown}</p>
-        <button type="button" class="btn" hidden={backHidden} on:click={back}>Go back</button>
-      </div>
+    <div class="panel sending">
+      <span class="btn__spinner" hidden={spinnerHidden}></span>
+      <p class={statusClass} role="status">{status}</p>
+      <div class="choices">{addresses}</div>
+      <p class="sending__countdown" hidden={countdownHidden}>{countdown}</p>
+      <button type="button" class="btn" hidden={backHidden} on:click={back}>Back to the article</button>
     </div>
   }
 }

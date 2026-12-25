@@ -1,46 +1,61 @@
-@view-transition { navigation: auto; }
+/* The page itself: reset, type, and the few utilities every page uses. */
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
+*, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  background: var(--canvas);
+}
 
 body {
-  font: 500 var(--type-body) / 1.45 var(--font-sans);
-  background: var(--paper);
-  color: var(--ink);
+  margin: 0;
+  min-height: 100vh;
+  background: var(--canvas);
+  color: var(--g12);
+  font: 14px/1.45 var(--font);
+  font-feature-settings: "cv11", "ss01", "calt";
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
+h1, h2, h3, h4, h5, h6, p, figure, dl, dd { margin: 0; }
 a { color: inherit; text-decoration: none; }
 button, input, select, textarea { font: inherit; color: inherit; }
-button { cursor: pointer; background: none; border: 0; }
 img, svg { display: block; }
+svg { flex: none; }
+strong, b { font-weight: 600; }
 [hidden] { display: none !important; }
 
-:focus-visible {
-  outline: var(--line-control) solid var(--interactive);
-  outline-offset: 2px;
-}
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+::selection { background: var(--amber-line); }
 
 .visually-hidden {
   position: absolute;
   width: 1px;
   height: 1px;
+  margin: -1px;
+  padding: 0;
   overflow: hidden;
-  clip-path: inset(50%);
+  clip: rect(0 0 0 0);
   white-space: nowrap;
+  border: 0;
 }
 
-@media (max-width: 700px) {
-  :root { --gutter: var(--space-4); }
-}
+.tn { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: .86em; letter-spacing: -.01em; }
+.muted { color: var(--g10); }
 
-/* The Lyceum wordmark, drawn in the text colour so it suits either theme.
-   Give it a height; the width follows. */
+/* Links in text are cyan; nothing else is. */
+.lnk { color: var(--cyan); font-weight: 500; }
+.lnk:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+/* The wordmark is a mask, so it takes the colour it's given. */
 .wordmark {
   display: block;
   aspect-ratio: 989 / 374;
-  background: currentColor;
-  -webkit-mask: var(--wordmark-image, url("/public/wordmark.png")) center / contain no-repeat;
-  mask: var(--wordmark-image, url("/public/wordmark.png")) center / contain no-repeat;
+  background: var(--brown);
+  -webkit-mask: var(--wordmark-image) center / contain no-repeat;
+  mask: var(--wordmark-image) center / contain no-repeat;
 }

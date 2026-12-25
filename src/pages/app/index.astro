@@ -1,27 +1,64 @@
 ---
-import { asset } from "../../lib/asset.ts";
-// Shelves, the home page: what's being read (from KOSync), then a few
-// shelves, each a query on the library.
+// Shelves, the home page: the library in numbers, what's being read (from
+// KOSync), then a few shelves, each a query on the library.
 import App from "../../layouts/App.astro";
 import Shelf from "../../components/Shelf.astro";
 import ContinueReading from "../../components/ContinueReading.astro";
 import Icon from "../../components/Icon.astro";
+import { asset } from "../../lib/asset.ts";
 import { storage } from "../../lib/context.ts";
 import { homeShelves } from "../../lib/shelves.ts";
-import { booksInProgress } from "../../lib/reading.ts";
+import { shellFor } from "../../lib/shell.ts";
+import { ago } from "../../lib/format.ts";
 
-const [{ shelves }, reading] = await Promise.all([homeShelves(storage), booksInProgress(storage)]);
+const [{ shelves }, shell] = await Promise.all([homeShelves(storage), shellFor(Astro.request, storage)]);
+const { stats, reading } = shell;
+const progress = new Map(reading.map((r) => [r.book.id, Math.round(r.percentage)]));
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
+const latest = reading[0];
+const sub = reading.length > 0
+  ? `${plural(reading.length, "book")} in progress. Last synced ${latest.device ? `from ${latest.device} ` : ""}${ago(latest.syncedAt)}.`
+  : `${plural(stats.books, "book")}, ${stats.unread.toLocaleString("en-GB")} unread.`;
+
+// Only numbers the library really has.
+const devicesReading = new Set(reading.map((r) => r.device).filter(Boolean)).size;
+const pct = (n: number) => (stats.books > 0 ? Math.round((n / stats.books) * 100) : 0);
+const tiles = [
+  { label: "Library", value: stats.books, sub: stats.addedLast30Days > 0 ? { em: `+${stats.addedLast30Days}`, text: " in the last 30 days" } : { text: plural(stats.authors, "author") } },
+  ...(reading.length > 0 ? [{ label: "In progress", value: reading.length, sub: { text: devicesReading > 1 ? `across ${devicesReading} devices` : devicesReading === 1 ? `on ${latest.device}` : "synced with KOSync" } }] : []),
+  { label: "Unread", value: stats.unread, sub: { text: `${pct(stats.unread)}% of the library` } },
+  { label: "Read", value: stats.read, sub: { text: stats.readThisYear > 0 ? `${stats.readThisYear} this year` : `${pct(stats.read)}% of the library` } },
+];
 ---
 <App title="Lyceum" tab="shelves">
-  {reading.length > 0 && <ContinueReading reading={reading} />}
-  {shelves.length === 0 ? (
-    <section class="band">
-      <div class="empty">
-        <img class="empty__logo" src={asset("/public/logo.webp")} alt="">
-        <h1 class="band__title">Your library is <em>empty</em></h1>
-        <p class="empty__text">Add a book to start the first shelf. EPUB, PDF, MOBI, AZW3, CBZ and more.</p>
-        <a class="btn btn--primary" href="/app/add"><Icon name="plus" />Add a book</a>
+  <a slot="actions" class="btn btn--primary" href="/app/add"><Icon name="plus" />Add book</a>
+  {stats.books === 0 ? (
+    <div class="panel empty">
+      <img src={asset("/public/logo.webp")} alt="">
+      <h2>Your library is empty</h2>
+      <p>Add a book to start the first shelf. EPUB, PDF, MOBI, AZW3, CBZ and more.</p>
+      <a class="btn btn--primary" href="/app/add"><Icon name="plus" />Add a book</a>
+    </div>
+  ) : (
+    <Fragment>
+      <div class="ph">
+        <div>
+          <h1>Your library</h1>
+          <p>{sub}</p>
+        </div>
       </div>
-    </section>
-  ) : shelves.map((s) => <Shelf shelf={s} />)}
+      <div class="stats">
+        {tiles.map((t) => (
+          <div>
+            <span>{t.label}</span>
+            <b>{t.value.toLocaleString("en-GB")}</b>
+            <small>{t.sub.em && <em>{t.sub.em}</em>}{t.sub.text}</small>
+          </div>
+        ))}
+      </div>
+      {reading.length > 0 && <ContinueReading reading={reading} />}
+      {shelves.map((s) => <Shelf shelf={s} progress={progress} />)}
+    </Fragment>
+  )}
 </App>

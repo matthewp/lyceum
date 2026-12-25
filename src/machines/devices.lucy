@@ -1,79 +1,78 @@
 use './browser.js' { yes, no, preventDefault, errorMessage, escapeKey, onBackdrop, inputValue }
 use './devices.js' {
-  openReconnect, closeReconnect, startsOpen, prefill, readReconnectFields, missingReconnectFields,
-  startReconnect, reconnectSubmitLabel, reconnectBusyLabel, doneLabel, reconnectMessage, reconnectChoices,
-  firstChoiceSelection, firstChoiceLabel, nothingFound, onlyChoice, oneText, reconnectCodeLabel,
-  missingReconnectCode, verifyReconnect, reloadPage,
-  hasDevices, firstName, firstKind, firstDetail, firstHref, firstRemoveLabel, restDevices,
-  deviceCount, isEmpty, hasRows, rowName,
-  openAdd, closeAdd, openRemove, closeRemove, resetAddForm,
-  removeDevice, removeText, removingText,
+  rowName, rowType, rowHref, rowRemoveLabel, rowDetail, rowDetailClass, rowVia, rowClassFor, notCrossPoint, isCrossPoint,
+  rowAccountText, rowAccountClass, rowAccountHidden, rowAccountNote, rowReachText, rowReachClass, rowReachHidden, rowUncheckedHidden,
+  rowReconnectLabel, rowReconnectHref, rowReconnectHidden, rowReconnectClass,
+  rowSendFile, rowSendFileHidden, rowSendFormat, rowSendFormatHidden, rowSendText, rowSendClass, rowSentIconHidden, rowFailedIconHidden,
+  rowHint, rowHintHidden,
+  hasDevices, firstDevice, restDevices, addedDevice, deviceCount, isEmpty, hasRows, targetDeviceName, summaryText, attentionText, noAttention,
+  addClicks, openAdd, closeAdd, openRemove, closeRemove, resetAddForm, removeDevice, removeText, removingText,
   defaultType, hideEmail, hideRegion, hidePassword, hideAddress,
-  readFields, missingFields, startAdd, addLabel, connectingLabel, confirmLabel, verifyingLabel,
-  addMessage, foundDevices, hasFound, firstSelection, firstAddress, restFound, hasPicks, firstPick,
-  codeLabelText, isPickless, readCode, missingCode, verifyCode, addedName, addedKind, addedDetail, addedHref, addedRemoveLabel,
-  firstAccountText, firstAccountClass, firstAccountHidden, firstAccountNote, firstReachText, firstReachClass, firstReachHidden, firstHint, firstHintHidden, firstSendText, firstSendClass, firstReconnectLabel, firstReconnectHref, firstReconnectHidden,
-  addedAccountText, addedAccountClass, addedAccountHidden, addedAccountNote, addedReachText, addedReachClass, addedReachHidden, addedHint, addedHintHidden, addedSendText, addedSendClass, addedReconnectLabel, addedReconnectHref, addedReconnectHidden
+  readFields, missingFields, startAdd, addLabel, connectingLabel, confirmLabel, verifyingLabel, addMessage, verifyCode,
+  pickChoices, hasFound, firstChoiceSelection, firstChoiceLabel, restFound, hasPicks, isPickless, firstPick, nothingToPick,
+  readCode, missingCode,
+  openReconnect, closeReconnect, startsOpen, prefill, readReconnectFields, missingReconnectFields,
+  startReconnect, reconnectSubmitLabel, reconnectBusyLabel, doneLabel, reconnectMessage,
+  onlyChoice, oneText, verifyReconnect, reloadPage
 }
 
-// A device in the list: its name and kind, where it's reached, how it's
-// doing (its sign-in, whether it's taking files, its last send), its
-// bookmarklet, signing in again when it needs to, and removing it.
+// A device in the list: its name and type, how it's doing (its sign-in,
+// whether it's taking files), where it's reached, its last send, its page
+// (with the bookmarklet), and removing it.
 machine deviceRow {
-  input name
-  input kind
-  input detail
-  input href
-  input removeLabel
-  input accountText
-  input accountClass
-  input accountHidden
-  input accountNote
-  input reachText
-  input reachClass
-  input reachHidden
-  input hint
-  input hintHidden
-  input sendText
-  input sendClass
-  input reconnectLabel
-  input reconnectHref
-  input reconnectHidden
+  input device
 
   initial state ready {
+    @entry => assign(name, rowName) => assign(typeLabel, rowType) => assign(href, rowHref) => assign(removeLabel, rowRemoveLabel) => assign(detail, rowDetail) => assign(detailClass, rowDetailClass) => assign(via, rowVia) => assign(rowClass, rowClassFor) => assign(deviceIconHidden, isCrossPoint) => assign(wifiIconHidden, notCrossPoint) => assign(accountText, rowAccountText) => assign(accountClass, rowAccountClass) => assign(accountHidden, rowAccountHidden) => assign(accountNote, rowAccountNote) => assign(reachText, rowReachText) => assign(reachClass, rowReachClass) => assign(reachHidden, rowReachHidden) => assign(uncheckedHidden, rowUncheckedHidden) => assign(reconnectLabel, rowReconnectLabel) => assign(reconnectHref, rowReconnectHref) => assign(reconnectHidden, rowReconnectHidden) => assign(reconnectClass, rowReconnectClass) => assign(sendFile, rowSendFile) => assign(sendFileHidden, rowSendFileHidden) => assign(sendFormat, rowSendFormat) => assign(sendFormatHidden, rowSendFormatHidden) => assign(sendText, rowSendText) => assign(sendClass, rowSendClass) => assign(sentIconHidden, rowSentIconHidden) => assign(failedIconHidden, rowFailedIconHidden) => assign(hint, rowHint) => assign(hintHidden, rowHintHidden)
     remove => send(parent, askRemove, self)
   }
 
   view {
-    <div class="row">
-      <div>
-        <a class="row__name" href={href}>{name}</a>
-        <p class="row__desc">{kind}</p>
-      </div>
-      <div class="row__middle row__middle--stack">
-        <span class="row__detail">{detail}</span>
-        <div class="device-status">
-          <span class={accountClass} hidden={accountHidden} title={accountNote}>{accountText}</span>
-          <span class={reachClass} hidden={reachHidden}>{reachText}</span>
+    <div class={rowClass}>
+      <div class="dv">
+        <span class="tile">
+          <svg hidden={deviceIconHidden} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"></rect><path d="M10 17.5h4"></path></svg>
+          <svg hidden={wifiIconHidden} width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10a12 12 0 0 1 16 0M7 13.5a7.5 7.5 0 0 1 10 0M10 17a3 3 0 0 1 4 0"></path></svg>
+        </span>
+        <div>
+          <a href={href}>{name}</a>
+          <small>{typeLabel}</small>
         </div>
-        <p class={sendClass}>{sendText}</p>
-        <p class="row__desc" hidden={hintHidden}>{hint}</p>
       </div>
-      <div class="row__actions">
-        <a class="btn btn--small btn--primary" href={reconnectHref} hidden={reconnectHidden}>{reconnectLabel}</a>
-        <a class="btn btn--small btn--secondary" href={href}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
-          Bookmarklet
+      <div class="stt c-st">
+        <span class={accountClass} hidden={accountHidden} title={accountNote}>{accountText}</span>
+        <span class={reachClass} hidden={reachHidden}>{reachText}</span>
+        <span class="tag tag--quiet" hidden={uncheckedHidden}>Not checked yet</span>
+        <a class={reconnectClass} href={reconnectHref} hidden={reconnectHidden}>{reconnectLabel}</a>
+      </div>
+      <div class="two c-via">
+        <b class={detailClass}><span>{detail}</span></b>
+        <small>{via}</small>
+      </div>
+      <div class="two c-last">
+        <span class="cl">Last send</span>
+        <b hidden={sendFileHidden}><span>{sendFile}</span><span class="chip" hidden={sendFormatHidden}>{sendFormat}</span></b>
+        <small class={sendClass} title={sendText}>
+          <svg hidden={sentIconHidden} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>
+          <svg hidden={failedIconHidden} width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4 3 19h18z"></path><path d="M12 10v4M12 16.8v.2"></path></svg>
+          {sendText}
+        </small>
+      </div>
+      <div class="ra">
+        <a class="btn btn--sm btn--ghost btn--icon" href={href} title="Details and bookmarklet" aria-label="Details and bookmarklet">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></svg>
         </a>
-        <button type="button" class="btn btn--small btn--icon btn--danger" aria-label={removeLabel} title={removeLabel} on:click={remove}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"></path></svg>
+        <button type="button" class="btn btn--sm btn--ghost btn--icon btn--trash" aria-label={removeLabel} title={removeLabel} on:click={remove}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5"></path></svg>
         </button>
       </div>
+      <p class="why" hidden={hintHidden}>{hint}</p>
     </div>
   }
 }
 
-// A CrossPoint device found on the network, to pick while adding one.
+// Something found to pick: a CrossPoint device on the network, or an
+// Xteink device on the account.
 machine pickButton {
   input selection
   input address
@@ -83,47 +82,31 @@ machine pickButton {
   }
 
   view {
-    <button type="button" class="btn btn--secondary choices__item" on:click={pick}>{address}</button>
+    <button type="button" class="btn" on:click={pick}>{address}</button>
   }
 }
 
-// The devices page: the list, adding a device (sign in or discover, then a
-// code or a pick), and removing one.
+// The Devices page: the heading, the list, adding a device (sign in or
+// look on the network, then a code or a pick), and removing one. The top
+// bar's Add device (marked data-add-device) opens adding.
 machine deviceManager {
   input devices
+  input checked
 
   initial state seeding {
     => guard(hasDevices) => append(rows, spawn(deviceRow) {
-      name = firstName
-      kind = firstKind
-      detail = firstDetail
-      href = firstHref
-      removeLabel = firstRemoveLabel
-      accountText = firstAccountText
-      accountClass = firstAccountClass
-      accountHidden = firstAccountHidden
-      accountNote = firstAccountNote
-      reachText = firstReachText
-      reachClass = firstReachClass
-      reachHidden = firstReachHidden
-      hint = firstHint
-      hintHidden = firstHintHidden
-      sendText = firstSendText
-      sendClass = firstSendClass
-      reconnectLabel = firstReconnectLabel
-      reconnectHref = firstReconnectHref
-      reconnectHidden = firstReconnectHidden
+      device = firstDevice
     }) => assign(devices, restDevices) => seeding
-    => assign(keys, spawn(escapeKey)) => assign(removeLabel, removeText) => counting
+    => assign(keys, spawn(escapeKey)) => assign(clicks, spawn(addClicks)) => assign(removeLabel, removeText) => counting
   }
 
   state counting {
-    => assign(count, deviceCount) => assign(listHidden, isEmpty) => assign(emptyHidden, hasRows) => idle
+    => assign(summary, summaryText) => assign(attention, attentionText) => assign(attentionHidden, noAttention) => assign(listHidden, isEmpty) => assign(emptyHidden, hasRows) => idle
   }
 
   state idle {
     openAdd => adding
-    askRemove => assign(target) => assign(targetName, rowName) => confirmingRemove
+    askRemove => assign(target) => assign(targetName, targetDeviceName) => confirmingRemove
   }
 
   state confirmingRemove {
@@ -171,21 +154,22 @@ machine deviceManager {
       state connecting {
         @entry => assign(submitLabel, connectingLabel) => assign(busy, yes)
         invoke(startAdd) {
-          done => assign(message, addMessage) => assign(found, foundDevices) => seedingPicks
+          done => assign(message, addMessage) => assign(found, pickChoices) => seedingPicks
           error => assign(addError, errorMessage) => assign(addErrorHidden, no) => details
         }
       }
 
       state seedingPicks {
         => guard(hasFound) => append(picks, spawn(pickButton) {
-          selection = firstSelection
-          address = firstAddress
+          selection = firstChoiceSelection
+          address = firstChoiceLabel
         }) => assign(found, restFound) => seedingPicks
+        => guard(nothingToPick) => assign(addError, message) => assign(addErrorHidden, no) => details
         => verifying
       }
 
       state verifying {
-        @entry => assign(fieldsHidden, yes) => assign(stepTwoHidden, no) => assign(submitLabel, confirmLabel) => assign(busy, no) => assign(picksHidden, isPickless) => assign(codeHidden, hasPicks) => assign(submitHidden, hasPicks) => assign(codeLabel, codeLabelText)
+        @entry => assign(fieldsHidden, yes) => assign(stepTwoHidden, no) => assign(submitLabel, confirmLabel) => assign(busy, no) => assign(picksHidden, isPickless) => assign(codeHidden, hasPicks) => assign(submitHidden, hasPicks)
         submit => action(preventDefault) => assign(code, readCode) => checkingCode
         picked => assign(code) => confirming
       }
@@ -199,25 +183,7 @@ machine deviceManager {
         @entry => assign(submitLabel, verifyingLabel) => assign(busy, yes)
         invoke(verifyCode) {
           done => append(rows, spawn(deviceRow) {
-            name = addedName
-            kind = addedKind
-            detail = addedDetail
-            href = addedHref
-            removeLabel = addedRemoveLabel
-            accountText = addedAccountText
-            accountClass = addedAccountClass
-            accountHidden = addedAccountHidden
-            accountNote = addedAccountNote
-            reachText = addedReachText
-            reachClass = addedReachClass
-            reachHidden = addedReachHidden
-            hint = addedHint
-            hintHidden = addedHintHidden
-            sendText = addedSendText
-            sendClass = addedSendClass
-            reconnectLabel = addedReconnectLabel
-            reconnectHref = addedReconnectHref
-            reconnectHidden = addedReconnectHidden
+            device = addedDevice
           }) => action(closeAdd) => counting
           error => assign(addError, errorMessage) => assign(addErrorHidden, no) => verifying
         }
@@ -226,48 +192,41 @@ machine deviceManager {
   }
 
   view {
-    <div class="page-head">
+    <div class="ph">
       <div>
-        <h1 class="page-head__title">Devices</h1>
-        <p class="page-head__sub">Where books get sent. Each device also has a bookmarklet, for sending web articles to it as EPUBs.</p>
-      </div>
-      <div class="page-head__actions">
-        <form method="post" action="/app/devices/check" hidden={listHidden}>
-          <input type="hidden" name="back" value="/app/devices">
-          <button type="submit" class="btn check-again" aria-label="Check again" title="Check each device's sign-in and whether it's taking files">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"></path></svg>
-            <span class="check-again__label">Check again</span>
-          </button>
-        </form>
-        <button type="button" class="btn btn--primary" on:click={openAdd}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
-          Add device
-        </button>
+        <h1>Devices</h1>
+        <p>{summary} <b hidden={attentionHidden}>{attention}</b></p>
       </div>
     </div>
-    <div class="rows">
-      <div class="device-list" hidden={listHidden}>{rows}</div>
-      <div class="empty empty-row" hidden={emptyHidden}>
-        <p class="empty__text">No devices yet. Add a Boox, an Xteink or a CrossPoint reader, and every book gets a button to send it there.</p>
-      </div>
+    <div class="panel devs" hidden={listHidden}>
+      <div class="devs__row devs__head" aria-hidden="true"><span>Device</span><span>Status</span><span class="c-via">Reached via</span><span>Last send</span><span></span></div>
+      <div class="devs__list">{rows}</div>
+    </div>
+    <div class="panel empty" hidden={emptyHidden}>
+      <h2>No devices yet</h2>
+      <p>Add a Boox, an Xteink or a CrossPoint reader, and every book gets a button to send it there.</p>
+      <button type="button" class="btn btn--primary" on:click={openAdd}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+        Add device
+      </button>
     </div>
 
     <div class="dialog-backdrop" id="add-device-modal" popover="manual" on:click={backdrop}>
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="add-device-title">
         <div class="dialog__head">
-          <h2 class="dialog__title" id="add-device-title">Add a <em>device</em></h2>
-          <button type="button" class="btn btn--small btn--icon" aria-label="Close" on:click={cancel}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+          <h2 class="dialog__title" id="add-device-title">Add a device</h2>
+          <button type="button" class="btn btn--ghost btn--sm btn--icon" aria-label="Close" on:click={cancel}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
           </button>
         </div>
         <form class="dialog__body" id="add-device-form" on:submit={submit}>
           <div class="dialog__fields" hidden={fieldsHidden}>
             <label class="field">
-              <span class="label">Name</span>
+              <span class="field__label">Name</span>
               <input class="input" id="device-name" name="name" placeholder="My Boox" autocomplete="off">
             </label>
             <label class="field">
-              <span class="label">Type</span>
+              <span class="field__label">Type</span>
               <select class="input" id="device-type" name="type" on:change={typeChange}>
                 <option value="boox">Boox</option>
                 <option value="crosspoint">CrossPoint</option>
@@ -275,11 +234,11 @@ machine deviceManager {
               </select>
             </label>
             <label class="field" hidden={emailHidden}>
-              <span class="label">Email</span>
+              <span class="field__label">Email</span>
               <input class="input" id="device-email" name="email" type="email" autocomplete="off">
             </label>
             <label class="field" hidden={regionHidden}>
-              <span class="label">Region</span>
+              <span class="field__label">Region</span>
               <select class="input" id="device-region" name="region">
                 <option value="us">US</option>
                 <option value="eu">EU</option>
@@ -287,15 +246,15 @@ machine deviceManager {
               </select>
             </label>
             <label class="field" hidden={passwordHidden}>
-              <span class="label">Password</span>
+              <span class="field__label">Password</span>
               <input class="input" id="device-password" name="password" type="password">
             </label>
             <label class="field" hidden={addressHidden}>
-              <span class="label">IP address <span class="field__hint">optional: blank finds it on the network</span></span>
+              <span class="field__label">IP address <span class="field__hint">· optional, blank looks on the network</span></span>
               <input class="input input--mono" id="device-ip" name="ip" placeholder="192.168.1.100" autocomplete="off">
             </label>
             <label class="field" hidden={addressHidden}>
-              <span class="label">Port <span class="field__hint">optional: 81 if blank</span></span>
+              <span class="field__label">Port <span class="field__hint">· optional, 81 if blank</span></span>
               <input class="input input--mono" id="device-port" name="port" placeholder="81" autocomplete="off">
             </label>
           </div>
@@ -303,8 +262,8 @@ machine deviceManager {
             <p>{message}</p>
             <div class="choices" hidden={picksHidden}>{picks}</div>
             <label class="field" hidden={codeHidden}>
-              <span class="label">{codeLabel}</span>
-              <input class="input input--mono" id="device-code" name="code" autocomplete="off">
+              <span class="field__label">Verification code</span>
+              <input class="input input--mono" id="device-code" name="code" autocomplete="one-time-code">
             </label>
           </div>
           <p class="status status--error" role="alert" hidden={addErrorHidden}>{addError}</p>
@@ -319,7 +278,7 @@ machine deviceManager {
     <div class="dialog-backdrop" id="remove-device-modal" popover="manual" on:click={backdrop}>
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="remove-device-title">
         <div class="dialog__head">
-          <h2 class="dialog__title" id="remove-device-title">Remove <em>{targetName}</em>?</h2>
+          <h2 class="dialog__title" id="remove-device-title">Remove {targetName}?</h2>
         </div>
         <div class="dialog__body">
           <p>Books can't be sent to it once it's gone, and its bookmarklet stops working. You can add it again later.</p>
@@ -327,7 +286,7 @@ machine deviceManager {
         </div>
         <div class="dialog__foot">
           <button type="button" class="btn" on:click={cancel}>Cancel</button>
-          <button type="button" class="btn btn--danger" disabled={removing} on:click={confirm}>{removeLabel}</button>
+          <button type="button" class="btn btn--destructive" disabled={removing} on:click={confirm}>{removeLabel}</button>
         </div>
       </div>
     </div>
@@ -384,7 +343,7 @@ machine reconnector {
       state connecting {
         @entry => assign(submitLabel, reconnectBusyLabel) => assign(busy, yes)
         invoke(startReconnect) {
-          done => assign(message, reconnectMessage) => assign(found, reconnectChoices) => seedingPicks
+          done => assign(message, reconnectMessage) => assign(found, pickChoices) => seedingPicks
           error => assign(error, errorMessage) => assign(errorHidden, no) => details
         }
       }
@@ -394,19 +353,19 @@ machine reconnector {
           selection = firstChoiceSelection
           address = firstChoiceLabel
         }) => assign(found, restFound) => seedingPicks
-        => guard(nothingFound) => assign(error, message) => assign(errorHidden, no) => details
+        => guard(nothingToPick) => assign(error, message) => assign(errorHidden, no) => details
         => guard(onlyChoice) => assign(code, oneText) => confirming
         => verifying
       }
 
       state verifying {
-        @entry => assign(fieldsHidden, yes) => assign(stepTwoHidden, no) => assign(submitLabel, confirmLabel) => assign(busy, no) => assign(picksHidden, isPickless) => assign(codeHidden, hasPicks) => assign(submitHidden, hasPicks) => assign(codeLabel, reconnectCodeLabel)
+        @entry => assign(fieldsHidden, yes) => assign(stepTwoHidden, no) => assign(submitLabel, confirmLabel) => assign(busy, no) => assign(picksHidden, isPickless) => assign(codeHidden, hasPicks) => assign(submitHidden, hasPicks)
         submit => action(preventDefault) => assign(code, readCode) => checkingCode
         picked => assign(code) => confirming
       }
 
       state checkingCode {
-        => guard(missingReconnectCode) => assign(error, missingReconnectCode) => assign(errorHidden, no) => verifying
+        => guard(missingCode) => assign(error, missingCode) => assign(errorHidden, no) => verifying
         => assign(errorHidden, yes) => confirming
       }
 
@@ -426,16 +385,16 @@ machine reconnector {
 
   view {
     <button type="button" class={buttonClass} on:click={reconnect}>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"></path></svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"></path><path d="M4 4v4h4"></path><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"></path><path d="M20 20v-4h-4"></path></svg>
       {label}
     </button>
 
     <div class="dialog-backdrop" id="reconnect-modal" popover="manual" on:click={backdrop}>
       <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="reconnect-title">
         <div class="dialog__head">
-          <h2 class="dialog__title" id="reconnect-title">{label}: <em>{name}</em></h2>
-          <button type="button" class="btn btn--small btn--icon" aria-label="Close" on:click={cancel}>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
+          <h2 class="dialog__title" id="reconnect-title">{label}: {name}</h2>
+          <button type="button" class="btn btn--ghost btn--sm btn--icon" aria-label="Close" on:click={cancel}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>
           </button>
         </div>
         <form class="dialog__body" id="reconnect-form" on:submit={submit}>
@@ -443,11 +402,11 @@ machine reconnector {
             <p hidden={emailHidden}>Sign in to the account again. The device keeps its name, its bookmarklet and its place in the list.</p>
             <p hidden={addressHidden}>Open File Transfer on the device, then look for it on the network. Or type its address.</p>
             <label class="field" hidden={emailHidden}>
-              <span class="label">Email</span>
+              <span class="field__label">Email</span>
               <input class="input" id="reconnect-email" name="email" type="email" autocomplete="off">
             </label>
             <label class="field" hidden={regionHidden}>
-              <span class="label">Region</span>
+              <span class="field__label">Region</span>
               <select class="input" id="reconnect-region" name="region">
                 <option value="us">US</option>
                 <option value="eu">EU</option>
@@ -455,15 +414,15 @@ machine reconnector {
               </select>
             </label>
             <label class="field" hidden={passwordHidden}>
-              <span class="label">Password</span>
+              <span class="field__label">Password</span>
               <input class="input" id="reconnect-password" name="password" type="password">
             </label>
             <label class="field" hidden={addressHidden}>
-              <span class="label">IP address <span class="field__hint">optional: blank finds it on the network</span></span>
+              <span class="field__label">IP address <span class="field__hint">· optional, blank looks on the network</span></span>
               <input class="input input--mono" id="reconnect-ip" name="ip" placeholder="192.168.1.100" autocomplete="off">
             </label>
             <label class="field" hidden={addressHidden}>
-              <span class="label">Port <span class="field__hint">optional: 81 if blank</span></span>
+              <span class="field__label">Port <span class="field__hint">· optional, 81 if blank</span></span>
               <input class="input input--mono" id="reconnect-port" name="port" placeholder="81" autocomplete="off">
             </label>
           </div>
@@ -471,7 +430,7 @@ machine reconnector {
             <p>{message}</p>
             <div class="choices" hidden={picksHidden}>{picks}</div>
             <label class="field" hidden={codeHidden}>
-              <span class="label">{codeLabel}</span>
+              <span class="field__label">Verification code</span>
               <input class="input input--mono" id="reconnect-code" name="code" autocomplete="one-time-code">
             </label>
           </div>

@@ -26,14 +26,24 @@ export function readLabel(ctx) {
 // The server toggles; it answers with a redirect, which isn't needed.
 export const toggleRead = (ctx) => fetch(`/app/book/${ctx.bookId}/read`, { method: "POST", redirect: "manual" });
 
-// --- Sending ---
+// --- Sending: a split button (look "split") or a row (look "row") ---
 
-export const sendLabel = (ctx) => `Send to ${ctx.device}`;
-export const sendingLabel = (ctx) => `Sending to ${ctx.device}…`;
-export const sentLabel = (ctx) => `Sent to ${ctx.device}`;
-export const idleSendClass = (ctx) => `${ctx.buttonClass} btn--wide btn--start`;
-export const busySendClass = (ctx) => `${ctx.buttonClass} btn--wide btn--start btn--busy`;
-export const sentSendClass = () => "btn btn--done btn--wide btn--start";
+export const isSplit = (ctx) => ctx.look === "split";
+const split = (ctx) => ctx.look === "split";
+
+export const sendLabel = (ctx) => (split(ctx) ? `Send to ${ctx.device}` : "Send");
+export const sendingLabel = () => "Sending…";
+export const sentLabel = (ctx) => (split(ctx) ? `Sent to ${ctx.device}` : "Sent");
+const base = (ctx) => (split(ctx) ? "btn btn--primary" : "btn btn--sm");
+export const idleSendClass = (ctx) => base(ctx);
+export const busySendClass = (ctx) => `${base(ctx)} btn--busy`;
+export const sentSendClass = (ctx) => `${split(ctx) ? "btn" : "btn btn--sm"} btn--done`;
+export const sendWrapClass = (ctx) => (split(ctx) ? "send send--split" : "send send--row");
+export const triggerClass = (ctx) => (split(ctx) ? "btn btn--primary" : "sel");
+export const noMenu = (ctx) => (ctx.options ?? []).length === 0;
+export const sendMenuKey = (ctx) => `send:${ctx.look}:${ctx.device}`;
+// Each send button has its own dialog for finding a device again.
+export const rediscoverId = (ctx) => `rediscover-${ctx.look}-${String(ctx.device).replace(/[^\w-]/g, "_")}`;
 
 // A send refused because the sign-in expired says where to sign in again.
 export async function sendBook(ctx) {
@@ -52,66 +62,20 @@ export const needsRediscovery = (ctx, ev) => ev.data.needsRediscovery === true;
 export const foundDevices = (ctx, ev) => ev.data.devices ?? [];
 export const unreachableText = (ctx) => `Couldn't reach ${ctx.device}. Put it in transfer mode and try again.`;
 
-// With several formats, Send opens a menu of them, the best first.
+// With several formats there's a menu of them, the best first.
 export const hasChoices = (ctx) => (ctx.choices ?? []).length > 0;
 export const firstChoiceName = (ctx) => ctx.choices[0].name;
 export const firstChoiceBest = (ctx) => ctx.choices[0].best;
 export const restChoices = (ctx) => ctx.choices.slice(1);
-export const hasMenu = (ctx) => (ctx.options ?? []).length > 0;
-export const sendMenuKey = (ctx) => `send:${ctx.device}`;
-export const menuText = () => "menu";
 export const notBest = (ctx) => !ctx.best;
 export const chosenFormat = (ctx, ev) => ev.data.context.name;
 
-// --- The lists, from page data, one item at a time ---
+// --- Finding a CrossPoint device again ---
 
-export const hasDevices = (ctx) => (ctx.devices ?? []).length > 0;
-export const firstDevice = (ctx) => ctx.devices[0].name;
-export const firstSendFormat = (ctx) => ctx.devices[0].format;
-export const firstSendChoices = (ctx) => ctx.devices[0].choices;
-export const firstSendDetail = (ctx) => ctx.devices[0].detail;
-export const firstSendClass = (ctx) => ctx.devices[0].buttonClass;
-export const restDevices = (ctx) => ctx.devices.slice(1);
-
-export const hasFiles = (ctx) => (ctx.files ?? []).length > 0;
-export const firstFileName = (ctx) => ctx.files[0].name;
-export const firstFileSize = (ctx) => ctx.files[0].size;
-export const firstFileHref = (ctx) => ctx.files[0].href;
-export const firstFileFilename = (ctx) => ctx.files[0].filename;
-export const restFiles = (ctx) => ctx.files.slice(1);
-export const removeFileLabel = (ctx) => `Remove the ${ctx.name} file`;
-
-export const canConvert = (ctx) => (ctx.convertable ?? []).length > 0;
-export const noFormats = () => [];
-
-// A converted file is the event's data: { name, size, href, filename }.
-export const convertedName = (ctx, ev) => ev.data.name;
-export const convertedSize = (ctx, ev) => ev.data.size;
-export const convertedHref = (ctx, ev) => ev.data.href;
-export const convertedFilename = (ctx, ev) => ev.data.filename;
-
-// --- Dialogs ---
-
-const removeDialog = dialog("remove-format-dialog");
-const rediscoverDialog = dialog("rediscover-dialog");
-export const openRemove = removeDialog.open;
-export const closeRemove = removeDialog.close;
-export const openRediscover = rediscoverDialog.open;
-export const closeRediscover = rediscoverDialog.close;
-
-// --- Removing a file (the row that asked is context.target) ---
-
-export const fileName = (ctx) => ctx.target.context.name;
-export const removeText = () => "Remove";
-export const removingText = () => "Removing…";
-export const removeFormat = (ctx) => postForm(`/app/book/${ctx.bookId}/remove-format`, { format: ctx.target.context.name });
-
-// --- Finding a CrossPoint device again (the button that asked is context.sender) ---
-
-export const senderName = (ctx) => ctx.sender.context.device;
-export const senderFound = (ctx) => ctx.sender.context.found ?? [];
+export const openRediscover = (ctx) => dialog(ctx.dialogId).open();
+export const closeRediscover = (ctx) => dialog(ctx.dialogId).close();
 export function rediscoverText(ctx) {
-  const n = ctx.found.length;
+  const n = (ctx.addresses ?? []).length;
   if (n === 0) return `${ctx.device} isn't at its saved address, and no CrossPoint devices were found on the network. Put it in transfer mode and try again.`;
   if (n === 1) return `${ctx.device} isn't at its saved address. A CrossPoint device was found at a new one. Is it this?`;
   return `${ctx.device} isn't at its saved address. Which of these is it?`;
@@ -129,14 +93,8 @@ export const updateAddress = (ctx) =>
     port: ctx.picked.context.port,
   });
 
-// --- Convert ---
+// --- Menus: clicks anywhere, so an open one closes when one lands outside ---
 
-export const hasFormats = (ctx) => (ctx.formats ?? []).length > 0;
-export const firstFormat = (ctx) => ctx.formats[0];
-export const restFormats = (ctx) => ctx.formats.slice(1);
-export const noOptions = (ctx) => (ctx.options ?? []).length === 0;
-
-// Clicks anywhere, so an open menu can close when one lands outside it.
 export const pageClicks = listener((send) => {
   const onClick = (e) => send("pageClick", e);
   document.addEventListener("click", onClick);
@@ -147,13 +105,55 @@ export function clickedOutside(ctx, ev) {
   const el = ev.data?.target?.closest?.("[data-menu]");
   return !el || el.dataset.menu !== ctx.menuKey;
 }
+export const menuClass = () => "menu";
+export const menuOpenClass = () => "menu menu--open";
+
+// --- The files, from page data, one at a time ---
+
+export const hasFiles = (ctx) => (ctx.files ?? []).length > 0;
+export const firstFileName = (ctx) => ctx.files[0].name;
+export const firstFileSize = (ctx) => ctx.files[0].size;
+export const firstFileHref = (ctx) => ctx.files[0].href;
+export const firstFileFilename = (ctx) => ctx.files[0].filename;
+export const restFiles = (ctx) => ctx.files.slice(1);
+export const removeFileLabel = (ctx) => `Remove the ${ctx.name} file`;
+export const downloadFileLabel = (ctx) => `Download the ${ctx.name} file`;
+export const noFiles = (ctx) => (ctx.fileRows ?? []).length === 0;
+export const someFiles = (ctx) => (ctx.fileRows ?? []).length > 0;
+
+export const canConvert = (ctx) => (ctx.convertable ?? []).length > 0;
+export const noFormats = () => [];
+
+// A converted file is the event's data: { name, size, href, filename }.
+export const convertedName = (ctx, ev) => ev.data.name;
+export const convertedSize = (ctx, ev) => ev.data.size;
+export const convertedHref = (ctx, ev) => ev.data.href;
+export const convertedFilename = (ctx, ev) => ev.data.filename;
+
+// --- Removing a file (the row that asked is context.target) ---
+
+const removeDialog = dialog("remove-format-dialog");
+export const openRemove = removeDialog.open;
+export const closeRemove = removeDialog.close;
+export const fileName = (ctx) => ctx.target.context.name;
+export const removeText = () => "Remove";
+export const removingText = () => "Removing…";
+export const removeFormat = (ctx) => postForm(`/app/book/${ctx.bookId}/remove-format`, { format: ctx.target.context.name });
+
+// --- Convert ---
+
+export const hasFormats = (ctx) => (ctx.formats ?? []).length > 0;
+export const firstFormat = (ctx) => ctx.formats[0];
+export const restFormats = (ctx) => ctx.formats.slice(1);
+export const noOptions = (ctx) => (ctx.options ?? []).length === 0;
 export const convertMenuKey = () => "convert";
 export const convertBook = (ctx) =>
   postForm(`/app/book/${ctx.bookId}/convert`, { to_format: ctx.target.context.name });
 // The server answers with the new file.
 export const convertedFile = (ctx, ev) => ev.data.file;
-export const convertClass = () => "btn btn--small btn--wide";
-export const convertingClass = () => "btn btn--small btn--wide btn--busy";
-export const convertFailedClass = () => "btn btn--small btn--wide btn--danger";
-export const menuClass = () => "menu";
-export const menuOpenClass = () => "menu menu--open";
+export const convertClass = () => "linkbtn";
+export const convertingClass = () => "linkbtn btn--busy";
+export const convertFailedClass = () => "linkbtn linkbtn--failed";
+export const convertLabel = () => "Convert to…";
+export const convertingLabel = (ctx) => `Converting to ${ctx.target.context.name}…`;
+export const convertFailedLabel = () => "Conversion failed";

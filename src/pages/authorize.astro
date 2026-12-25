@@ -34,23 +34,28 @@ if (Astro.request.method === "POST") {
   <div class="plain">
     {redirectTo ? (
       <Fragment>
-        <h1 class="plain__title">Access <em>granted</em></h1>
-        <p class="plain__sub">You can close this window and go back to your AI assistant.</p>
+        <div class="plain__head">
+          <h1 class="plain__title">Access granted</h1>
+          <p class="plain__sub">You can close this window and go back to your AI assistant.</p>
+        </div>
+        <div class="plain__body"><p class="note note--success" role="status">Taking you back…</p></div>
         <script is:inline define:vars={{ redirectTo }}>window.location.href = redirectTo;</script>
       </Fragment>
     ) : (
       <Fragment>
-        <h1 class="plain__title"><em>Authorize</em></h1>
-        <p class="plain__sub"><strong>{clientId || "An application"}</strong> is asking for access to your library.</p>
-        <form method="POST" class="plain__form">
+        <div class="plain__head">
+          <h1 class="plain__title">Authorize</h1>
+          <p class="plain__sub"><strong>{clientId || "An application"}</strong> is asking for access to your library.</p>
+        </div>
+        <form method="POST" class="plain__body">
           <input type="hidden" name="client_id" value={clientId}>
           <input type="hidden" name="redirect_uri" value={redirectUri}>
           <input type="hidden" name="state" value={state}>
+          {error && <p class="note note--error" role="alert">{error}</p>}
           <label class="field">
-            <span class="label">Password</span>
+            <span class="field__label">Password</span>
             <input class="input" type="password" name="password" required autofocus autocomplete="current-password">
           </label>
-          {error && <p class="note note--error" role="alert">{error}</p>}
           <button type="submit" class="btn btn--primary">Grant access</button>
         </form>
       </Fragment>

@@ -1,7 +1,7 @@
 ---
-// The catalog's facets: status, tags, authors and series. A column on the
-// left on desktop, a row of dropdowns on phones. Picking one again turns
-// it off.
+// The catalog's facets: tags, authors and series in a panel on the left
+// on desktop (status is in the sidebar there), and all four as a row of
+// dropdowns on phones. Picking one again turns it off.
 import type { CategoryItem } from "../storage/types.ts";
 import { catalogUrl, type CatalogState } from "../lib/catalog.ts";
 import { FacetSelect } from "../machines/library.lucy";
@@ -71,29 +71,31 @@ const bar = [
   };
 });
 ---
-<aside class="facets" aria-label="Facets">
-  {[status, ...groups].map((g) => {
-    const { shown, rest } = split(g.items);
-    return (
-      <div class="facets__group">
-        <h2 class="facets__heading">{g.name}</h2>
-        {shown.map((i) => (
-          <a class:list={["facets__item", { "facets__item--on": i.on }]} href={i.href} aria-current={i.on ? "true" : undefined}>
-            {i.label}<small class="facets__count">{i.count}</small>
-          </a>
-        ))}
-        {rest.length > 0 && (
-          <details class="facets__more">
-            <summary>All {g.items.length} {g.plural} →</summary>
-            {rest.sort((a, b) => a.label.localeCompare(b.label)).map((i) => (
-              <a class="facets__item" href={i.href}>{i.label}<small class="facets__count">{i.count}</small></a>
-            ))}
-          </details>
-        )}
-      </div>
-    );
-  })}
-</aside>
+{groups.length > 0 && (
+  <aside class="panel facets" aria-label="Facets">
+    {groups.map((g) => {
+      const { shown, rest } = split(g.items);
+      return (
+        <div class="facets__group">
+          <h2 class="facets__heading">{g.name}</h2>
+          {shown.map((i) => (
+            <a class:list={["facets__item", { "facets__item--on": i.on }]} href={i.href} aria-current={i.on ? "true" : undefined}>
+              <span>{i.label}</span><small>{i.count}</small>
+            </a>
+          ))}
+          {rest.length > 0 && (
+            <details class="facets__more">
+              <summary>All {g.items.length} {g.plural}</summary>
+              {rest.sort((a, b) => a.label.localeCompare(b.label)).map((i) => (
+                <a class="facets__item" href={i.href}><span>{i.label}</span><small>{i.count}</small></a>
+              ))}
+            </details>
+          )}
+        </div>
+      );
+    })}
+  </aside>
+)}
 <div class="facet-bar">
   {bar.map((f) => <FacetSelect name={f.name} label={f.label} selectClass={f.selectClass} options={f.options} client:load />)}
 </div>

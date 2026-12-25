@@ -1,11 +1,9 @@
 use './browser.js' { yes }
 use './forms.js' { copyText, copyLabel, copiedLabel, idleClass, copiedClass }
 
-// Copies text to the clipboard, and says so for two seconds. The landing
-// page's and the app's look different (look is "landing" or "app").
+// Copies text to the clipboard, and says so for two seconds.
 machine copyButton {
   input text
-  input look
 
   initial state idle {
     @entry => assign(label, copyLabel) => assign(buttonClass, idleClass)
@@ -25,7 +23,10 @@ machine copyButton {
   }
 
   view {
-    <button type="button" class={buttonClass} aria-label="Copy to clipboard" on:click={copy}>{label}</button>
+    <button type="button" class={buttonClass} aria-label="Copy to clipboard" on:click={copy}>
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"></path></svg>
+      <span>{label}</span>
+    </button>
   }
 }
 
@@ -34,6 +35,7 @@ machine copyButton {
 machine uploadForm {
   input label
   input accept
+  input formClass
 
   initial state ready {
     submit => sending
@@ -44,9 +46,9 @@ machine uploadForm {
   }
 
   view {
-    <form method="POST" enctype="multipart/form-data" class="upload" data-busy={busy} on:submit={submit}>
+    <form method="POST" enctype="multipart/form-data" class={formClass} data-busy={busy} on:submit={submit}>
       <label class="upload__drop">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V9M7 13l5-5 5 5M5 4h14"></path></svg>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V9"></path><path d="m7 13 5-5 5 5"></path><path d="M5 4h14"></path></svg>
         <input type="file" name="book" class="upload__input" accept={accept} required>
         <span class="upload__hint">EPUB, PDF, MOBI, AZW3, CBZ, CBR, TXT, RTF or DOCX</span>
       </label>

@@ -4,46 +4,61 @@ import type { BookSummary, StorageBackend } from "../storage/types.ts";
 import { seriesUrl } from "./catalog.ts";
 
 export interface Shelf {
-  /** The heading, with one word as the accent. */
+  /** Covers, or a table in reading order (a series). */
+  kind: "grid" | "series";
   title: string;
-  accent: string;
+  /** A word after the title, picked out (a series' name). */
+  accent?: string;
+  /** "8 of 248", "1 of 6 read". */
+  count: string;
   link: { href: string; label: string };
   books: BookSummary[];
   /** Mark books added in the last week as new. */
   markNew?: boolean;
+  /** How far through the series. */
+  series?: { read: number; total: number };
 }
 
-const SHELF_SIZE = 12;
+const GRID = 8;
+const SERIES_ROWS = 6;
 
 export async function homeShelves(storage: StorageBackend): Promise<{ shelves: Shelf[]; total: number }> {
   const shelves: Shelf[] = [];
 
-  const recent = await storage.queryBooks({ sort: "newest", limit: SHELF_SIZE });
+  const recent = await storage.queryBooks({ sort: "newest", limit: GRID });
   if (recent.total === 0) return { shelves, total: 0 };
   shelves.push({
-    title: "New", accent: "arrivals",
-    link: { href: "/app/catalog", label: `All ${recent.total} books →` },
+    kind: "grid",
+    title: "New arrivals",
+    count: `${recent.books.length} of ${recent.total}`,
+    link: { href: "/app/catalog", label: "All books" },
     books: recent.books,
     markNew: true,
   });
 
   // The next books in series that have been started.
   for (const series of await storage.listSeriesInProgress(2)) {
-    const { books } = await storage.queryBooks({ seriesId: series.id, readFilter: "unread", limit: SHELF_SIZE });
+    const { books } = await storage.queryBooks({ seriesId: series.id, readFilter: "unread", limit: SERIES_ROWS });
     shelves.push({
-      title: "Unread in", accent: series.name,
-      link: { href: seriesUrl(series.id!), label: "Series →" },
+      kind: "series",
+      title: "Unread in",
+      accent: series.name,
+      count: `${series.read} of ${series.total} read`,
+      link: { href: seriesUrl(series.id), label: "Series" },
       books,
+      series: { read: series.read, total: series.total },
     });
   }
 
   // Unread books, the ones that have waited longest first. Left out when
   // they'd be the same books as New arrivals.
-  const waiting = await storage.queryBooks({ readFilter: "unread", sort: "oldest", limit: SHELF_SIZE });
-  if (waiting.total > 0 && recent.total > SHELF_SIZE) {
+  const waiting = await storage.queryBooks({ readFilter: "unread", sort: "oldest", limit: GRID });
+  if (waiting.total > 0 && recent.total > GRID) {
     shelves.push({
-      title: "Waiting to be", accent: "read",
-      link: { href: "/app/catalog?status=unread", label: `All ${waiting.total} unread →` },
+      kind: "grid",
+      title: "Waiting to be read",
+      count: `${waiting.books.length} of ${waiting.total}, oldest first`,
+      link: { href: "/app/catalog?status=unread", label: "All unread" },
       books: waiting.books,
     });
   }

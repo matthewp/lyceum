@@ -20,14 +20,14 @@ const name = morph ? `view-transition-name: cover-${id}` : "";
 const drawn = drawnCover(title);
 ---
 {hasCover ? (
-  <span class="cover" style={name || undefined}>
-    <img class="cover__img" src={src ?? `/app/cover/${id}`} alt="" loading={eager ? "eager" : "lazy"}>
+  <span class="cv" style={name || undefined}>
+    <img src={src ?? `/app/cover/${id}`} alt="" loading={eager ? "eager" : "lazy"} decoding="async">
   </span>
 ) : (
-  <span class="cover" style={`--cover-bg: ${drawn.background}; --cover-text: ${drawn.text}; ${name}`}>
-    <span class="cover__drawn">
-      <span class="cover__title">{title}</span>
-      <span class="cover__author">{authors.join(", ")}</span>
+  <span class="cv cv--drawn" style={`--cover-bg: ${drawn.background}; --cover-text: ${drawn.text}; ${name}`}>
+    <span class="cv__drawn">
+      <span class="cv__title">{title}</span>
+      <span class="cv__author">{authors.join(", ")}</span>
     </span>
   </span>
 )}

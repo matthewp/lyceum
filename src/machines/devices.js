@@ -1,39 +1,76 @@
-import { dialog, postJson } from "./browser.js";
+import { dialog, listener, postJson } from "./browser.js";
 
 const deviceHref = (name) => `/app/devices/${encodeURIComponent(name)}`;
 
-// --- The list, from page data, one device at a time ---
+// --- A row: its device is page data (or the add's answer), as the page
+// words it (deviceSummary and statusView in lib/device-summary.ts) ---
+
+const d = (ctx) => ctx.device;
+export const rowName = (ctx) => d(ctx).name;
+export const rowType = (ctx) => d(ctx).type;
+export const rowHref = (ctx) => deviceHref(d(ctx).name);
+export const rowRemoveLabel = (ctx) => `Remove ${d(ctx).name}`;
+export const rowDetail = (ctx) => d(ctx).detail || "—";
+export const rowDetailClass = (ctx) => (d(ctx).type === "CrossPoint" ? "mono" : "");
+export const rowVia = (ctx) => d(ctx).via;
+export const rowClassFor = (ctx) => (d(ctx).expired ? "devs__row devs__row--warn" : "devs__row");
+export const isCrossPoint = (ctx) => d(ctx).type === "CrossPoint";
+export const notCrossPoint = (ctx) => d(ctx).type !== "CrossPoint";
+export const rowAccountText = (ctx) => d(ctx).accountText;
+export const rowAccountClass = (ctx) => d(ctx).accountClass;
+export const rowAccountHidden = (ctx) => d(ctx).accountHidden;
+export const rowAccountNote = (ctx) => d(ctx).accountNote;
+export const rowReachText = (ctx) => d(ctx).reachText;
+export const rowReachClass = (ctx) => d(ctx).reachClass;
+export const rowReachHidden = (ctx) => d(ctx).reachHidden;
+export const rowUncheckedHidden = (ctx) => !(d(ctx).accountHidden && d(ctx).reachHidden);
+export const rowReconnectLabel = (ctx) => d(ctx).reconnectLabel;
+export const rowReconnectHref = (ctx) => d(ctx).reconnectHref;
+export const rowReconnectHidden = (ctx) => d(ctx).reconnectHidden;
+export const rowReconnectClass = (ctx) => d(ctx).reconnectClass;
+export const rowSendFile = (ctx) => d(ctx).sendFile;
+export const rowSendFileHidden = (ctx) => !d(ctx).sendFile;
+export const rowSendFormat = (ctx) => d(ctx).sendFormat;
+export const rowSendFormatHidden = (ctx) => !d(ctx).sendFormat;
+export const rowSendText = (ctx) => d(ctx).sendText;
+export const rowSendClass = (ctx) => d(ctx).sendClass;
+export const rowSentIconHidden = (ctx) => d(ctx).sendClass !== "ok";
+export const rowFailedIconHidden = (ctx) => d(ctx).sendClass !== "bad";
+export const rowHint = (ctx) => d(ctx).hint;
+export const rowHintHidden = (ctx) => d(ctx).hintHidden;
+
+// --- The list ---
 
 export const hasDevices = (ctx) => (ctx.devices ?? []).length > 0;
-export const firstName = (ctx) => ctx.devices[0].name;
-export const firstKind = (ctx) => ctx.devices[0].kind;
-export const firstDetail = (ctx) => ctx.devices[0].detail;
-export const firstHref = (ctx) => deviceHref(ctx.devices[0].name);
-export const firstRemoveLabel = (ctx) => `Remove ${ctx.devices[0].name}`;
+export const firstDevice = (ctx) => ctx.devices[0];
 export const restDevices = (ctx) => ctx.devices.slice(1);
+// The device that was added is the verify's answer.
+export const addedDevice = (ctx, ev) => ev.data;
 
-// Its status, as the page words it (see statusView in lib/device-summary.ts).
-export const firstAccountText = (ctx) => ctx.devices[0].accountText;
-export const firstAccountClass = (ctx) => ctx.devices[0].accountClass;
-export const firstAccountHidden = (ctx) => ctx.devices[0].accountHidden;
-export const firstAccountNote = (ctx) => ctx.devices[0].accountNote;
-export const firstReachText = (ctx) => ctx.devices[0].reachText;
-export const firstReachClass = (ctx) => ctx.devices[0].reachClass;
-export const firstReachHidden = (ctx) => ctx.devices[0].reachHidden;
-export const firstHint = (ctx) => ctx.devices[0].hint;
-export const firstHintHidden = (ctx) => ctx.devices[0].hintHidden;
-export const firstSendText = (ctx) => ctx.devices[0].sendText;
-export const firstSendClass = (ctx) => ctx.devices[0].sendClass;
-export const firstReconnectLabel = (ctx) => ctx.devices[0].reconnectLabel;
-export const firstReconnectHref = (ctx) => ctx.devices[0].reconnectHref;
-export const firstReconnectHidden = (ctx) => ctx.devices[0].reconnectHidden;
-
-export const deviceCount = (ctx) => (ctx.rows ?? []).length;
-export const isEmpty = (ctx) => (ctx.rows ?? []).length === 0;
-export const hasRows = (ctx) => (ctx.rows ?? []).length > 0;
+const rows = (ctx) => ctx.rows ?? [];
+export const deviceCount = (ctx) => rows(ctx).length;
+export const isEmpty = (ctx) => rows(ctx).length === 0;
+export const hasRows = (ctx) => rows(ctx).length > 0;
+const needing = (ctx) => rows(ctx).filter((r) => r.context.device?.expired).length;
+export function summaryText(ctx) {
+  const n = rows(ctx).length;
+  if (n === 0) return "Where books get sent.";
+  return `${n} e-reader${n === 1 ? "" : "s"}.${ctx.checked ? ` Status checked ${ctx.checked}.` : ""}`;
+}
+export const attentionText = (ctx) => `${needing(ctx)} need${needing(ctx) === 1 ? "s" : ""} signing in again.`;
+export const noAttention = (ctx) => needing(ctx) === 0;
 
 // The row that asked to be removed is the event's data.
-export const rowName = (ctx) => ctx.target.context.name;
+export const targetDeviceName = (ctx) => ctx.target.context.device.name;
+
+/** Clicks on the top bar's Add device (anything marked data-add-device). */
+export const addClicks = listener((send) => {
+  const onClick = (e) => {
+    if (e.target instanceof Element && e.target.closest("[data-add-device]")) send("openAdd");
+  };
+  document.addEventListener("click", onClick);
+  return () => document.removeEventListener("click", onClick);
+});
 
 // --- Dialogs ---
 
@@ -48,7 +85,7 @@ export const resetAddForm = () => document.getElementById("add-device-form")?.re
 
 // --- Removing ---
 
-export const removeDevice = (ctx) => postJson("/app/devices/remove", { name: ctx.target.context.name });
+export const removeDevice = (ctx) => postJson("/app/devices/remove", { name: ctx.target.context.device.name });
 export const removeText = () => "Remove";
 export const removingText = () => "Removing…";
 
@@ -78,6 +115,7 @@ export function readFields(ctx, ev) {
 export function missingFields(ctx) {
   const f = ctx.fields;
   if (f.type === "crosspoint") return f.name ? undefined : "Name is required.";
+  if (f.type === "xteink") return f.name && f.email && f.password ? undefined : "Name, email and password are required.";
   return f.name && f.email ? undefined : "Name and email are required.";
 }
 
@@ -96,25 +134,23 @@ export function startAdd(ctx) {
 }
 
 export const addLabel = () => "Add device";
-export const connectingLabel = (ctx) => (ctx.fields.type === "crosspoint" ? "Discovering…" : "Connecting…");
+export const connectingLabel = (ctx) => (ctx.fields.type === "crosspoint" ? "Looking…" : ctx.fields.type === "boox" ? "Sending code…" : "Signing in…");
 export const confirmLabel = () => "Confirm";
-export const verifyingLabel = () => "Verifying…";
+export const verifyingLabel = () => "Confirming…";
 
-export const addMessage = (ctx, ev) => ev.data.message ?? "";
-export const foundDevices = (ctx, ev) => (ev.data.devices ?? []).map((d, i) => ({ ...d, selection: String(i + 1) }));
-export const hasFound = (ctx) => (ctx.found ?? []).length > 0;
-export const firstSelection = (ctx) => ctx.found[0].selection;
-export const firstAddress = (ctx) => `${ctx.found[0].ip}:${ctx.found[0].port}`;
-export const restFound = (ctx) => ctx.found.slice(1);
-export const hasPicks = (ctx) => (ctx.picks ?? []).length > 0;
-export const isPickless = (ctx) => (ctx.picks ?? []).length === 0;
-export const firstPick = (ctx) => ctx.picks[0];
-
-export const codeLabelText = (ctx) => (ctx.fields.type === "crosspoint" ? "Selection" : "Verification code");
-export const readCode = (ctx, ev) => String(new FormData(ev.data.target).get("code") ?? "").trim();
-export function missingCode(ctx) {
-  if (ctx.code) return undefined;
-  return ctx.fields.type === "crosspoint" ? "Enter the selection number." : "Enter the verification code.";
+/** What the first step found, worded for the page rather than for MCP. */
+export function addMessage(ctx, ev) {
+  const r = ev.data;
+  const f = ctx.fields;
+  if (f.type === "boox") return `A verification code is on its way to ${f.email}. Type it in here.`;
+  if (f.type === "xteink" && (r.choices ?? []).length > 0) {
+    return r.choices.length === 1 ? `Signed in. Is this ${f.name}?` : `Signed in. Which device is ${f.name}?`;
+  }
+  if (f.type === "crosspoint" && (r.devices ?? []).length > 0) {
+    return r.devices.length === 1 ? "Found a CrossPoint device. Is this it?" : `Found ${r.devices.length} CrossPoint devices. Which one is ${f.name}?`;
+  }
+  if (f.type === "crosspoint") return "No CrossPoint device answered. Open File Transfer on it and try again, or type its address.";
+  return r.message ?? "";
 }
 
 export function verifyCode(ctx) {
@@ -122,26 +158,27 @@ export function verifyCode(ctx) {
   return postJson("/app/devices/verify", { name: ctx.fields.name, params });
 }
 
-// The device that was added is the verify's answer.
-export const addedName = (ctx, ev) => ev.data.name;
-export const addedKind = (ctx, ev) => ev.data.kind;
-export const addedDetail = (ctx, ev) => ev.data.detail;
-export const addedHref = (ctx, ev) => deviceHref(ev.data.name);
-export const addedRemoveLabel = (ctx, ev) => `Remove ${ev.data.name}`;
-export const addedAccountText = (ctx, ev) => ev.data.accountText;
-export const addedAccountClass = (ctx, ev) => ev.data.accountClass;
-export const addedAccountHidden = (ctx, ev) => ev.data.accountHidden;
-export const addedAccountNote = (ctx, ev) => ev.data.accountNote;
-export const addedReachText = (ctx, ev) => ev.data.reachText;
-export const addedReachClass = (ctx, ev) => ev.data.reachClass;
-export const addedReachHidden = (ctx, ev) => ev.data.reachHidden;
-export const addedHint = (ctx, ev) => ev.data.hint;
-export const addedHintHidden = (ctx, ev) => ev.data.hintHidden;
-export const addedSendText = (ctx, ev) => ev.data.sendText;
-export const addedSendClass = (ctx, ev) => ev.data.sendClass;
-export const addedReconnectLabel = (ctx, ev) => ev.data.reconnectLabel;
-export const addedReconnectHref = (ctx, ev) => ev.data.reconnectHref;
-export const addedReconnectHidden = (ctx, ev) => ev.data.reconnectHidden;
+// --- Picking: CrossPoint addresses found, or Xteink devices on the
+// account, as { selection, label } ---
+
+export function pickChoices(ctx, ev) {
+  const r = ev.data;
+  if (r.devices?.length) return r.devices.map((x, i) => ({ selection: String(i + 1), label: `${x.ip}:${x.port}` }));
+  if (r.choices?.length) return r.choices.map((label, i) => ({ selection: String(i + 1), label }));
+  return [];
+}
+export const hasFound = (ctx) => (ctx.found ?? []).length > 0;
+export const firstChoiceSelection = (ctx) => ctx.found[0].selection;
+export const firstChoiceLabel = (ctx) => ctx.found[0].label;
+export const restFound = (ctx) => ctx.found.slice(1);
+export const hasPicks = (ctx) => (ctx.picks ?? []).length > 0;
+export const isPickless = (ctx) => (ctx.picks ?? []).length === 0;
+export const firstPick = (ctx) => ctx.picks[0];
+/** Found nothing to pick (no CrossPoint on the network, no Xteink bound). */
+export const nothingToPick = (ctx) => ctx.type !== "boox" && (ctx.picks ?? []).length === 0;
+
+export const readCode = (ctx, ev) => String(new FormData(ev.data.target).get("code") ?? "").trim();
+export const missingCode = (ctx) => (ctx.code ? undefined : "Enter the verification code.");
 
 // --- Signing in again (or finding a CrossPoint device again), on the
 // device's page: its add steps, for the device that's already there ---
@@ -150,7 +187,6 @@ const reconnectDialog = dialog("reconnect-modal");
 export const openReconnect = reconnectDialog.open;
 export const closeReconnect = reconnectDialog.close;
 export const startsOpen = (ctx) => ctx.startOpen === true;
-
 
 /** The saved email and region, in the dialog's fields. */
 export function prefill(ctx) {
@@ -192,25 +228,9 @@ export const reconnectSubmitLabel = (ctx) => (ctx.type === "boox" ? "Send code" 
 export const reconnectBusyLabel = (ctx) => (ctx.type === "crosspoint" ? "Looking…" : ctx.type === "boox" ? "Sending…" : "Signing in…");
 export const doneLabel = (ctx) => (ctx.type === "crosspoint" ? "Found" : "Signed in");
 
-// What there is to pick: CrossPoint addresses found, or Xteink devices on
-// the account, as { selection, label }.
-export function reconnectChoices(ctx, ev) {
-  const d = ev.data;
-  if (d.devices?.length) return d.devices.map((x, i) => ({ selection: String(i + 1), label: `${x.ip}:${x.port}` }));
-  if (d.choices?.length) return d.choices.map((label, i) => ({ selection: String(i + 1), label }));
-  return [];
-}
-export const firstChoiceSelection = (ctx) => ctx.found[0].selection;
-export const firstChoiceLabel = (ctx) => ctx.found[0].label;
-/** Found nothing to pick (no CrossPoint on the network, no Xteink bound). */
-export const nothingFound = (ctx) => ctx.type !== "boox" && (ctx.picks ?? []).length === 0;
 /** One Xteink device on the account: it's the one. */
 export const onlyChoice = (ctx) => ctx.type === "xteink" && (ctx.picks ?? []).length === 1;
 export const oneText = () => "1";
-export const reconnectCodeLabel = () => "Verification code";
-export function missingReconnectCode(ctx) {
-  return ctx.code ? undefined : "Enter the verification code.";
-}
 
 export function verifyReconnect(ctx) {
   const params = ctx.type === "crosspoint" ? { selection: ctx.code } : { code: ctx.code };
@@ -219,14 +239,14 @@ export function verifyReconnect(ctx) {
 
 /** What the first step found, worded for the page rather than for MCP. */
 export function reconnectMessage(ctx, ev) {
-  const d = ev.data;
+  const r = ev.data;
   if (ctx.type === "boox") return `A verification code is on its way to ${ctx.fields.email}. Type it in here.`;
-  if (ctx.type === "xteink" && (d.choices ?? []).length > 1) return `Signed in. Which device is ${ctx.name}?`;
-  if (ctx.type === "crosspoint" && (d.devices ?? []).length > 0) {
-    return d.devices.length === 1 ? `Found a CrossPoint device. Is this ${ctx.name}?` : `Found ${d.devices.length} CrossPoint devices. Which one is ${ctx.name}?`;
+  if (ctx.type === "xteink" && (r.choices ?? []).length > 1) return `Signed in. Which device is ${ctx.name}?`;
+  if (ctx.type === "crosspoint" && (r.devices ?? []).length > 0) {
+    return r.devices.length === 1 ? `Found a CrossPoint device. Is this ${ctx.name}?` : `Found ${r.devices.length} CrossPoint devices. Which one is ${ctx.name}?`;
   }
   if (ctx.type === "crosspoint") return "No CrossPoint device answered. Open File Transfer on it and try again, or type its address.";
-  return d.message ?? "";
+  return r.message ?? "";
 }
 
 /** Signed in: show the page afresh, without ?reconnect. */

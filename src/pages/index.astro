@@ -1,37 +1,47 @@
 ---
-import { asset } from "../lib/asset.ts";
+// The landing page: what Lyceum is, the way into the library, and the
+// address to give an AI assistant.
 import Document from "../layouts/Document.astro";
+import Icon from "../components/Icon.astro";
 import { CopyButton } from "../machines/forms.lucy";
+import { asset } from "../lib/asset.ts";
 import { baseUrl } from "../lib/context.ts";
 
 const mcpUrl = `${baseUrl}/mcp`;
+const features = [
+  "Browse and search your collection",
+  "Download books and send them to e-readers",
+  "Edit details and covers",
+  "Convert between formats",
+];
 ---
-<Document title="Lyceum" fixedTheme styles={["/public/css/base.css", "/public/css/landing.css"]}>
+<Document title="Lyceum" styles={["/public/css/shell.css", "/public/css/book.css", "/public/css/landing.css"]}>
   <div class="landing">
-    <div class="landing__left">
-      <div class="landing-logo">
-        <img src={asset("/public/logo.webp")} alt="" class="landing-logo__img">
-        <span class="wordmark landing-logo__wordmark" role="img" aria-label="Lyceum"></span>
+    <header class="landing__top">
+      <a href="/" class="brand"><img src={asset("/public/logo.webp")} alt=""><span class="wordmark" role="img" aria-label="Lyceum"></span></a>
+    </header>
+    <main class="landing__main">
+      <div>
+        <img src={asset("/public/logo.webp")} alt="" class="landing__mascot">
+        <h1 class="landing__title">Your library.</h1>
+        <p class="landing__tagline">Browse, search and manage your ebooks, send them to your e-readers, and keep your place in sync. Ready for AI assistants through MCP.</p>
+        <div class="landing__acts">
+          <a href="/app" class="btn btn--primary">Open library<Icon name="next" /></a>
+        </div>
       </div>
-      <h1 class="landing__title">Your<br>library.</h1>
-      <p class="landing__tagline">Browse, search, and manage your ebook collection. AI-ready via MCP.</p>
-      <a href="/app" class="landing__cta">Open Library &rarr;</a>
-    </div>
-    <div class="landing__right">
-      <div class="landing-card">
-        <h2 class="landing-card__heading">Connect your AI</h2>
-        <p class="landing-card__sub">Point any MCP-compatible assistant to your library.</p>
-        <div class="landing-card__url-wrap">
-          <pre class="landing-card__url"><code>{mcpUrl}</code></pre>
-          <CopyButton text={mcpUrl} look="landing" client:load />
+      <section class="card" aria-labelledby="connect">
+        <h2 class="card__h" id="connect"><Icon name="server" />Connect your AI</h2>
+        <p class="card__text">Point any MCP assistant at your library.</p>
+        <div class="landing__url">
+          <div class="copyable copyable--wrap">
+            <code class="copyable__text">{mcpUrl}</code>
+            <CopyButton text={mcpUrl} client:load />
+          </div>
         </div>
         <ul class="landing__features">
-          <li>Browse &amp; search your collection</li>
-          <li>Download books &amp; send to e-readers</li>
-          <li>Edit metadata and covers</li>
-          <li>Convert between formats</li>
+          {features.map((f) => <li><Icon name="check" />{f}</li>)}
         </ul>
-      </div>
-    </div>
+      </section>
+    </main>
   </div>
 </Document>

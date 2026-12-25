@@ -1,34 +1,34 @@
 ---
-// The Catalog: every book, with facets (status, tag, author, series) on
-// the left, which combine. Search lands here too.
+// The Catalog: every book, with facets (status, tag, author, series)
+// that combine. Search lands here too.
 import App from "../../layouts/App.astro";
-import PageHead from "../../components/PageHead.astro";
 import Facets from "../../components/Facets.astro";
 import Tile from "../../components/Tile.astro";
 import BookTable from "../../components/BookTable.astro";
 import Icon from "../../components/Icon.astro";
 import { ViewToggle } from "../../machines/library.lucy";
 import { storage } from "../../lib/context.ts";
+import { shellFor } from "../../lib/shell.ts";
 import { catalogQuery, catalogState, catalogUrl, PER_PAGE } from "../../lib/catalog.ts";
-import { booksInProgress } from "../../lib/reading.ts";
 
 const state = catalogState(Astro.url);
 const explicitSort = Astro.url.searchParams.has("sort");
-const readingIds = (await booksInProgress(storage)).map((r) => r.book.id);
-const [{ books, total }, all, unread, tags, authors, series] = await Promise.all([
+const shell = await shellFor(Astro.request, storage);
+const readingIds = shell.reading.map((r) => r.book.id);
+const progress = new Map(shell.reading.map((r) => [r.book.id, Math.round(r.percentage)]));
+const [{ books, total }, tags, authors, series] = await Promise.all([
   storage.queryBooks(catalogQuery(state, explicitSort, readingIds)),
-  storage.queryBooks({ limit: 0 }),
-  storage.queryBooks({ readFilter: "unread", limit: 0 }),
   storage.listTags(),
   storage.listAuthors(),
   storage.listSeries(),
 ]);
-const counts = { all: all.total, reading: readingIds.length, unread: unread.total, read: all.total - unread.total };
+const counts = { all: shell.stats.books, reading: readingIds.length, unread: shell.stats.unread, read: shell.stats.read };
 
 const seriesName = state.seriesId != null ? series.find((s) => s.id === state.seriesId)?.name ?? "Series" : null;
-const chips = [
+const statusName = { all: null, read: "Read", unread: "Unread", reading: "Reading" }[state.status];
+const filters = [
   state.q && { label: `“${state.q}”`, href: catalogUrl(state, { q: null }) },
-  state.status !== "all" && { label: { read: "Read", unread: "Unread", reading: "Reading" }[state.status], href: catalogUrl(state, { status: "all" }) },
+  statusName && { label: statusName, href: catalogUrl(state, { status: "all" }) },
   state.author && { label: state.author, href: catalogUrl(state, { author: null }) },
   seriesName && { label: seriesName, href: catalogUrl(state, { seriesId: null }) },
   state.tag && { label: state.tag, href: catalogUrl(state, { tag: null }) },
@@ -44,42 +44,55 @@ const sorts = [
 
 const pages = Math.max(1, Math.ceil(total / PER_PAGE));
 const pageUrl = (page: number) => catalogUrl(state, { page });
-const title = state.q ? `Search: ${state.q}` : seriesName ?? state.author ?? state.tag ?? "Catalog";
+const heading = state.q ? "Search" : seriesName ?? state.author ?? state.tag ?? statusName ?? "Catalog";
+const crumbs = heading === "Catalog" ? undefined : [{ label: "Catalog", href: "/app/catalog" }, { label: state.q ? `Search: ${state.q}` : heading }];
+const first = (state.page - 1) * PER_PAGE + 1;
+const sub = total === 0 ? "No books" : pages > 1
+  ? `${first}–${Math.min(total, state.page * PER_PAGE)} of ${total.toLocaleString("en-GB")} books`
+  : `${total.toLocaleString("en-GB")} ${total === 1 ? "book" : "books"}`;
 ---
-<App title={`${title} - Lyceum`} tab="catalog" query={state.q ?? ""}>
-  <PageHead title="Catalog" sub="Every book, with the ways to slice it always on the left.">
-    <ViewToggle client:load />
-  </PageHead>
+<App title={`${state.q ? `Search: ${state.q}` : heading} - Lyceum`} tab="catalog" crumbs={crumbs} catalog={state}>
+  <a slot="actions" class="btn btn--primary" href="/app/add"><Icon name="plus" />Add book</a>
+  <div class="ph">
+    <div>
+      <h1>{heading}</h1>
+      <p>{sub}</p>
+    </div>
+  </div>
   <div class="catalog">
     <Facets state={state} counts={counts} tags={tags} authors={authors} series={series} />
     <section class="results" aria-label="Books">
       <div class="results__bar">
-        <p class="results__count">{total} {total === 1 ? "book" : "books"}</p>
-        {chips.map((c) => (
-          <a class="chip" href={c.href} aria-label={`Remove ${c.label}`}>{c.label}<Icon name="close" size={16} /></a>
+        {filters.map((c) => (
+          <a class="tag tag--remove" href={c.href} aria-label={`Remove ${c.label}`}>{c.label}<Icon name="close" size={13} /></a>
         ))}
-        <nav class="seg results__sort" aria-label="Sort">
-          {sorts.map((s) => (
-            <a class:list={["seg__option", { "seg__option--on": sortShown === s.id }]} href={catalogUrl(state, { sort: s.id })}>{s.label}</a>
-          ))}
-        </nav>
+        {filters.length > 1 && <a class="lnk" href="/app/catalog" style="font-size: 13px">Clear all</a>}
+        <div class="results__tools">
+          <nav class="seg" aria-label="Sort">
+            {sorts.map((s) => (
+              <a class:list={["seg__option", { "seg__option--on": sortShown === s.id }]} href={catalogUrl(state, { sort: s.id })} aria-current={sortShown === s.id ? "true" : undefined}>{s.label}</a>
+            ))}
+          </nav>
+          <ViewToggle client:load />
+        </div>
       </div>
       {books.length === 0 ? (
-        <div class="empty empty-row">
-          <p class="empty__text">{state.q ? `Nothing in the library matches “${state.q}”.` : "No books match these facets."}</p>
-          {chips.length > 0 && <a class="more" href="/app/catalog">Clear all →</a>}
+        <div class="panel empty">
+          <h2>{state.q ? `Nothing matches “${state.q}”` : "No books match"}</h2>
+          <p>{state.q ? "Every word has to match the start of a word in a title, author, series or tag." : "Take a filter off to see more."}</p>
+          {filters.length > 0 && <a class="btn" href="/app/catalog">Clear all</a>}
         </div>
       ) : (
         <Fragment>
-          <div class="wall">{books.map((b) => <Tile book={b} morph />)}</div>
-          <BookTable books={books} />
+          <div class="grid results__grid">{books.map((b) => <Tile book={b} percent={progress.get(b.id)} morph />)}</div>
+          <BookTable books={books} progress={progress} />
         </Fragment>
       )}
       {pages > 1 && (
         <nav class="pagination" aria-label="Pages">
-          {state.page > 1 ? <a class="btn btn--small" href={pageUrl(state.page - 1)}>← Previous</a> : <span class="btn btn--small" aria-disabled="true">← Previous</span>}
+          {state.page > 1 ? <a class="btn btn--sm" href={pageUrl(state.page - 1)}><Icon name="prev" />Previous</a> : <span class="btn btn--sm" aria-disabled="true"><Icon name="prev" />Previous</span>}
           <span class="pagination__info">Page {state.page} of {pages}</span>
-          {state.page < pages ? <a class="btn btn--small" href={pageUrl(state.page + 1)}>Next →</a> : <span class="btn btn--small" aria-disabled="true">Next →</span>}
+          {state.page < pages ? <a class="btn btn--sm" href={pageUrl(state.page + 1)}>Next<Icon name="next" /></a> : <span class="btn btn--sm" aria-disabled="true">Next<Icon name="next" /></span>}
         </nav>
       )}
     </section>

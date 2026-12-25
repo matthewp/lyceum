@@ -1,51 +1,57 @@
 ---
-// The band at the top of a book's page, in its cover's colour: the cover,
-// its series, title, authors, year, publisher, language and tags.
+// The top of a book's page: the cover, its series, title and authors, the
+// facts about it, its tags, and (in the app) the rating and actions in
+// the slots.
 import type { BookDetail } from "../storage/types.ts";
 import Cover from "./Cover.astro";
-import Icon from "./Icon.astro";
-import { storage } from "../lib/context.ts";
-import { coverColour, drawnCover } from "../lib/cover-colour.ts";
 import { authorUrl, seriesUrl, tagUrl } from "../lib/catalog.ts";
 import { languageName, pubYear, seriesNumber } from "../lib/format.ts";
 
 interface Props {
   book: BookDetail;
-  /** Where Back goes. None outside the app. */
-  back?: { href: string; label: string };
+  /** Link the series, authors and tags into the catalog (in the app). */
+  linked?: boolean;
+  /** How many books the series has, for "Book 4 of 8". */
+  seriesTotal?: number;
+  /** A status tag: "Reading · 42%", "Read". */
+  status?: { text: string; class: string };
   /** The cover inline (a data: URL), outside the app. */
   coverSrc?: string;
 }
 
-const { book, back, coverSrc } = Astro.props;
-// Outside the app there's no catalog to link to.
-const linked = back !== undefined;
+const { book, linked = false, seriesTotal, status, coverSrc } = Astro.props;
 
-const colour = book.has_cover
-  ? (await coverColour(storage, book.id, book.last_modified)) ?? drawnCover(book.title)
-  : drawnCover(book.title);
 const year = pubYear(book.pubdate);
-const meta = [year, book.publisher, (book.languages ?? []).map(languageName).join(", ")].filter(Boolean);
-const series = book.series ? `${book.series}${book.series_index != null ? ` · ${seriesNumber(book.series_index)}` : ""}` : null;
+const facts = [year, book.publisher, (book.languages ?? []).map(languageName).join(", ")].filter(Boolean);
+const number = book.series_index != null
+  ? `${seriesNumber(book.series_index)}${seriesTotal && Number.isInteger(book.series_index) && book.series_index <= seriesTotal ? ` of ${seriesTotal}` : ""}`
+  : "";
 ---
-<section class="hero" style={`--hero-bg: ${colour.background}; --hero-text: ${colour.text}`}>
-  {back && <a class="hero__back" href={back.href}><Icon name="back" size={18} />{back.label}</a>}
-  <div class="hero__cover">
-    <Cover id={book.id} title={book.title} authors={book.authors} hasCover={book.has_cover} eager src={coverSrc} morph />
-  </div>
-  <div class="hero__text">
-    {series && (linked && book.series_id != null
-      ? <a class="hero__series" href={seriesUrl(book.series_id)}>{series}</a>
-      : <span class="hero__series">{series}</span>)}
-    <h1 class:list={["hero__title", { "hero__title--long": book.title.length > 34 }]}>{book.title}</h1>
-    <p class="hero__by">
-      {book.authors.map((a, i) => <Fragment>{i > 0 && ", "}{linked ? <a href={authorUrl(a)}>{a}</a> : a}</Fragment>)}
-    </p>
-    {meta.length > 0 && <p class="hero__meta">{meta.join(" · ")}</p>}
-    {book.tags.length > 0 && (
-      <p class="hero__tags">
-        {book.tags.map((t) => linked ? <a class="tag" href={tagUrl(t)}>{t}</a> : <span class="tag">{t}</span>)}
-      </p>
+<section class="hero">
+  <Cover id={book.id} title={book.title} authors={book.authors} hasCover={book.has_cover} eager src={coverSrc} morph={linked} />
+  <div>
+    {(book.series || status) && (
+      <div class="eyebrow">
+        {book.series && (linked && book.series_id != null
+          ? <a class="lnk" href={seriesUrl(book.series_id)}>{book.series}</a>
+          : <span>{book.series}</span>)}
+        {number && <span>{number}</span>}
+        {status && <span class={status.class}>{status.text}</span>}
+      </div>
     )}
+    <h1 class:list={{ long: book.title.length > 48 }}>{book.title}</h1>
+    {book.authors.length > 0 && (
+      <p class="by">by {book.authors.map((a, i) => <Fragment>{i > 0 && ", "}{linked ? <a class="lnk" href={authorUrl(a)}>{a}</a> : a}</Fragment>)}</p>
+    )}
+    <div class="hero__rest">
+      {facts.length > 0 && <div class="facts">{facts.map((f) => <span>{f}</span>)}</div>}
+      {(book.tags.length > 0 || Astro.slots.has("rating")) && (
+        <div class="hero__tags">
+          {book.tags.map((t) => linked ? <a class="tag tag--plain" href={tagUrl(t)}>{t}</a> : <span class="tag tag--plain">{t}</span>)}
+          <slot name="rating" />
+        </div>
+      )}
+      <slot name="acts" />
+    </div>
   </div>
 </section>

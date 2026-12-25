@@ -1,21 +1,67 @@
 ---
-// A band with a heading, one link, and books standing on a shelf.
+// A shelf on the home page: a heading with its count and link, then the
+// books as covers, or (a series) as a table in reading order.
 import type { Shelf } from "../lib/shelves.ts";
 import Tile from "./Tile.astro";
+import Cover from "./Cover.astro";
+import Icon from "./Icon.astro";
+import Meter from "./Meter.astro";
+import { sendFormats } from "../lib/book-files.ts";
+import { seriesNumber, shortDate } from "../lib/format.ts";
 
-interface Props { shelf: Shelf }
-const { shelf } = Astro.props;
+interface Props {
+  shelf: Shelf;
+  /** Books being read, and how far (0–100). */
+  progress: Map<number, number>;
+}
+const { shelf, progress } = Astro.props;
 
 const WEEK = 7 * 24 * 60 * 60 * 1000;
 const added = (t: string) => Date.parse(t.includes("T") ? t : `${t.replace(" ", "T")}Z`);
 const isNew = (t: string) => shelf.markNew === true && Date.now() - added(t) < WEEK;
 ---
-<section class="band">
-  <div class="band__head">
-    <h2 class="band__title">{shelf.title} <em>{shelf.accent}</em></h2>
-    <a class="more" href={shelf.link.href}>{shelf.link.label}</a>
+<section class="sec">
+  <div class="sh">
+    <h2>{shelf.title}{shelf.accent && <Fragment> <em>{shelf.accent}</em></Fragment>}</h2>
+    <span class="ct">{shelf.count}</span>
+    {shelf.series && <Meter read={shelf.series.read} total={shelf.series.total} />}
+    <a class="lnk" href={shelf.link.href}>{shelf.link.label}<Icon name="next" size={13} /></a>
   </div>
-  <div class="shelf">
-    {shelf.books.map((b) => <Tile book={b} isNew={isNew(b.timestamp)} />)}
-  </div>
+  {shelf.kind === "grid" ? (
+    <div class="grid grid--shelf">
+      {shelf.books.map((b) => <Tile book={b} isNew={isNew(b.timestamp)} percent={progress.get(b.id)} />)}
+    </div>
+  ) : (
+    <div class="panel">
+      <table class="tbl tbl--series">
+        <thead>
+          <tr>
+            <th class="c-cv"><span class="visually-hidden">Cover</span></th>
+            <th>Title</th>
+            <th class="c-n">Order</th>
+            <th class="c-fmt">Formats</th>
+            <th class="c-added">Added</th>
+            <th class="c-st">Status</th>
+            <th class="c-go"><span class="visually-hidden">Open</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {shelf.books.map((b) => {
+            const pct = progress.get(b.id);
+            return (
+              <tr>
+                <td class="c-cv"><Cover id={b.id} title={b.title} authors={b.authors} hasCover={b.has_cover} /></td>
+                <td><a class="tt" href={`/app/book/${b.id}`}>{b.title}</a></td>
+                <td class="c-n muted">{seriesNumber(b.series_index)}</td>
+                <td class="c-fmt"><span class="chips">{sendFormats(b.formats).map((f) => <span class="chip">{f}</span>)}</span></td>
+                <td class="c-added muted tn">{shortDate(b.timestamp)}</td>
+                <td class="c-st">{pct != null ? <span class="st st--reading">{pct}%</span> : <span class="st st--un">Unread</span>}</td>
+                <td class="c-go"><Icon name="next" size={15} /></td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  )}
 </section>

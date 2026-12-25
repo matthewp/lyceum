@@ -12,13 +12,13 @@ machine viewToggle {
 
   view {
     <div class="seg view-toggle" role="group" aria-label="Show as">
-      <button type="button" class="seg__option view-toggle__option view-toggle__option--grid" on:click={grid}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6" height="6"></rect><rect x="14" y="4" width="6" height="6"></rect><rect x="4" y="14" width="6" height="6"></rect><rect x="14" y="14" width="6" height="6"></rect></svg>
-        Covers
+      <button type="button" class="seg__option view-toggle__option--grid" aria-label="Covers" title="Covers" on:click={grid}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.2"></rect><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.2"></rect><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.2"></rect><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.2"></rect></svg>
+        <span class="hide-s">Covers</span>
       </button>
-      <button type="button" class="seg__option view-toggle__option view-toggle__option--table" on:click={table}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
-        Table
+      <button type="button" class="seg__option view-toggle__option--table" aria-label="Table" title="Table" on:click={table}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+        <span class="hide-s">Table</span>
       </button>
     </div>
   }
@@ -61,7 +61,7 @@ machine facetSelect {
   view {
     <label class={selectClass}>
       <span class="facet-bar__label">{label}</span>
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
       <select class="facet-bar__native" aria-label={name} on:change={change}>{choices}</select>
     </label>
   }
