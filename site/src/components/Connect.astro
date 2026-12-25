@@ -1,0 +1,37 @@
+---
+// The VS Code snippet has braces, which Astro would read as an expression.
+const vscode = `"lyceum": {
+  "type": "http",
+  "url": "https://lyceum.example/mcp"
+}`;
+---
+<section class="sec" id="connect">
+  <div class="wrap">
+    <p class="eyebrow"><b>vi.</b> Connect an assistant</p>
+    <h2>One address. It signs itself in.</h2>
+    <p class="sec__lede">Any MCP client that supports HTTP transport and OAuth can connect. Give it your server's address ending in <code>/mcp</code>; it registers itself and asks for your password once.</p>
+    <p class="url"><span>Your MCP address</span><code>https://lyceum.example/mcp</code></p>
+
+    <div class="clients">
+      <div class="client">
+        <h3>Claude</h3>
+        <p>In <b>Settings › Connectors</b>, choose <b>Add custom connector</b> and paste the address.</p>
+      </div>
+      <div class="client">
+        <h3>Claude Code</h3>
+        <p>One command in your terminal:</p>
+        <pre>claude mcp add --transport http lyceum https://lyceum.example/mcp</pre>
+      </div>
+      <div class="client">
+        <h3>ChatGPT</h3>
+        <p>In <b>Settings › Integrations</b>, add a new MCP server and enter the address.</p>
+      </div>
+      <div class="client">
+        <h3>VS Code</h3>
+        <p>Add a server to <b>.vscode/mcp.json</b>:</p>
+        <pre set:html={vscode} />
+      </div>
+    </div>
+    <p class="aside">Cursor, Windsurf and other clients work the same way. Assistants that run in the cloud need to reach your server, so give it a public HTTPS address.</p>
+  </div>
+</section>

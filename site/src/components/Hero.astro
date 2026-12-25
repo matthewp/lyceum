@@ -1,0 +1,51 @@
+---
+import Chat from "./Chat.astro";
+import Tool from "./Tool.astro";
+import Shot from "./Shot.astro";
+import GitHubIcon from "./GitHubIcon.astro";
+---
+<section class="hero">
+  <div class="wrap">
+    <div class="hero__text">
+        <span class="kicker"><i></i>Open source · self-hosted · one container</span>
+        <h1>A library of your own, <em>with a librarian.</em></h1>
+        <p class="hero__lede">Lyceum keeps your ebooks on your own server. Browse them in a web library, send them to your e-reader, sync with your reading apps, and let your AI assistant find, file and fetch books for you.</p>
+        <div class="hero__acts">
+          <a class="btn btn--primary" href="#start">Get started
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+          </a>
+          <a class="btn" href="https://github.com/matthewp/lyceum">
+            <GitHubIcon />
+            View on GitHub
+          </a>
+        </div>
+        <p class="hero__fine">Free, BSD-3 licensed. There is no hosted version and no account to create: you run it.</p>
+    </div>
+
+    <div class="stage">
+      <div class="frame">
+        <Shot name="shelves" alt="Lyceum's Shelves page: books in progress with their reading position, new arrivals, and the next unread books in each series" eager />
+      </div>
+
+      <div class="perch">
+      <img class="hero__mascot" src="/logo.webp" alt="The Lyceum mascot: a cheerful orange book" width="180" height="192">
+      <Chat label="An AI assistant sending a book to an e-reader through Lyceum">
+          <p class="msg-u">Send Piranesi to my Palma.</p>
+          <div class="tools">
+            <Tool name="search_books">"Piranesi"</Tool>
+            <Tool name="send_to_device">EPUB → Palma</Tool>
+          </div>
+          <p class="msg-a">Done. <cite>Piranesi</cite> by Susanna Clarke is on its way to your Palma.</p>
+        </Chat>
+      </div>
+    </div>
+  </div>
+
+  <dl class="with">
+    <div class="wrap">
+      <div><dt>Assistants</dt><dd>Claude, ChatGPT, Cursor, Claude Code, VS Code and other MCP clients</dd></div>
+      <div><dt>E-readers</dt><dd>Boox, Xteink, and Xteink devices running CrossPoint</dd></div>
+      <div><dt>Reading apps</dt><dd>KOReader, Moon+ Reader, Foliate and anything else that speaks OPDS</dd></div>
+    </div>
+  </dl>
+</section>

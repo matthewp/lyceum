@@ -1,0 +1,12 @@
+---
+// A mock assistant conversation. It's a picture, not an interface: the
+// label describes it to screen readers. The messages go in the slot
+// (.msg-u, .msg-a and .tools of <Tool>).
+interface Props { label: string; big?: boolean }
+const { label, big = false } = Astro.props;
+---
+<div class:list={["chat", { "chat--big": big }]} role="img" aria-label={label}>
+  <div class="chat__bar"><b>Your assistant</b><span class="conn"><i></i>Lyceum connected</span></div>
+  <div class="chat__body"><slot /></div>
+  <div class="chat__input">Ask for a book…<b><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V3M4 7l4-4 4 4"/></svg></b></div>
+</div>
