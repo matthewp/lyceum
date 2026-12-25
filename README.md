@@ -1,79 +1,62 @@
-# Lyceum
+<p align="center">
+  <img src="static/public/logo-readme.png" alt="Lyceum" width="360">
+</p>
 
-<img src="static/public/logo-readme.png" alt="Lyceum" width="360">
+<p align="center">
+  <b>A library of your own, with a librarian.</b><br>
+  A self-hosted ebook library with a web app, e-reader delivery, OPDS, KOSync and an MCP server for AI assistants.
+</p>
 
-An [MCP](https://modelcontextprotocol.io/) server for querying and managing an ebook library via AI agents. Works with any MCP client — Claude, ChatGPT, Cursor, Claude Code, and others.
+<p align="center">
+  <a href="https://lyceum.spooky.click">Website</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#connecting-an-mcp-client">Connect an assistant</a> ·
+  <a href="LICENSE">BSD-3-Clause</a>
+</p>
 
-Self-contained with SQLite + file storage, no external dependencies. Books are uploaded through the web UI or via the MCP tools.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/src/assets/shots/shelves-dark.webp">
+  <img src="site/src/assets/shots/shelves-light.webp" alt="Lyceum's Shelves page: books in progress, new arrivals and a series in progress">
+</picture>
 
-## Setup
+Lyceum keeps your ebooks on your own server. Browse them in a web library, send them to your e-reader, sync your place with your reading apps, and let your AI assistant find, file and fetch books for you. It's one container with SQLite and a data folder, and nothing to sign up for.
 
-```bash
-npm install
-```
+## Features
 
-## Environment Variables
+- **A web library.** Shelves, a searchable catalog with filters, book pages, light and dark themes, and an installable app for your phone.
+- **Made for AI assistants.** A built-in [MCP](https://modelcontextprotocol.io/) server with OAuth, so Claude, ChatGPT, Cursor, Claude Code, VS Code and other clients can search, add, edit, convert and send books.
+- **Send to your e-reader.** Boox (Send2Boox), Xteink (XT Cloud) and Xteink devices running CrossPoint (straight over your network), with each device's sign-in status on the Devices page.
+- **Articles as books.** Turn a web page into an EPUB, keep it in the library or send it straight to a device.
+- **OPDS catalog** for reading apps such as KOReader, Moon+ Reader, PushRead and Foliate.
+- **KOSync server** so KOReader and CrossPoint keep your reading position in step across devices.
+- **Format conversion** (EPUB, MOBI, AZW3, PDF...) through [ebook-converter-api](https://github.com/matthewp/ebook-converter-api).
+- **Import from Calibre** in one go.
 
-| Variable | Required | Default | Description |
-|---|---|---|---|
-| `AUTH_PASSWORD` | Yes | — | Password for the OAuth authorization page |
-| `DATA_DIR` | No | `/data` | Directory for the database and book files |
-| `CONVERTER_URL` | No | — | URL of an ebook converter API for format conversion |
-| `CONVERTER_API_KEY` | No | — | Bearer token for the converter API |
-| `BASE_URL` | No | `http://localhost:3000` | Public URL of this server (used for OAuth redirects and signed URLs) |
-| `PORT` | No | `3000` | Port to listen on |
+## Quick start
 
-## Running
-
-```bash
-AUTH_PASSWORD=your-secret DATA_DIR=./data npm run dev
-```
-
-For production:
-
-```bash
-AUTH_PASSWORD=your-secret \
-  DATA_DIR=/var/lib/lyceum \
-  BASE_URL=https://lyceum.yourdomain.com \
-  npm run build && npm start
-```
-
-### Importing from Calibre
-
-To migrate an existing Calibre library into Lyceum, run the import script once before starting the server:
+Lyceum ships as a container image on GitHub Container Registry. It listens on port 3000 and keeps everything in `/data`:
 
 ```bash
-CALIBRE_SERVER_URL=http://calibre:8080 \
-  DATA_DIR=./data \
-  npm run import
-```
-
-This downloads all books and covers from the Calibre content server and stores them in the local SQLite database and file store.
-
-## Container
-
-Pre-built images are available from GitHub Container Registry:
-
-```bash
-podman pull ghcr.io/matthewp/lyceum:latest
-```
-
-The container exposes port 3000. Mount a volume at `/data` to persist state across restarts:
-
-```bash
-podman run -d \
-  -p 3009:3000 \
+podman run -d --name lyceum \
+  -p 3000:3000 \
   -v lyceum-data:/data \
   -e AUTH_PASSWORD=your-secret \
   -e BASE_URL=https://lyceum.yourdomain.com \
   ghcr.io/matthewp/lyceum:latest
 ```
 
-To build from source instead, the included `Containerfile` uses `node:24-slim`. It builds the web app with Astro (`npm run build`) and runs the result with `node dist/server/entry.mjs`.
+(`docker run` works the same way.) Open `BASE_URL`, sign in with your password and upload EPUB, PDF, MOBI or AZW3 files, or connect an assistant and let it do the filing. Put Lyceum behind HTTPS (Caddy, nginx, a Cloudflare tunnel...) so assistants and reading apps can reach it securely.
 
-```bash
-podman build -t lyceum .
-```
+### Settings
+
+| Variable | Required | Default | Description |
+|---|---|---|---|
+| `AUTH_PASSWORD` | Yes | — | The password for signing in, in the browser and from assistants |
+| `BASE_URL` | No | `http://localhost:3000` | Public URL of this server (used for OAuth redirects and signed links) |
+| `DATA_DIR` | No | `/data` | Directory for the database and book files |
+| `CONVERTER_URL` | No | — | URL of an [ebook-converter-api](https://github.com/matthewp/ebook-converter-api) service, for format conversion |
+| `CONVERTER_API_KEY` | No | — | Bearer token for the converter |
+| `PORT` | No | `3000` | Port to listen on |
 
 For sensitive values, use podman secrets:
 
@@ -85,6 +68,43 @@ Then reference them in a [quadlet](https://docs.podman.io/en/latest/markdown/pod
 
 ```ini
 Secret=lyceum_auth_password,type=env,target=AUTH_PASSWORD
+```
+
+### Importing from Calibre
+
+To bring an existing Calibre library across, run the import once against Calibre's content server, using the same data volume:
+
+```bash
+podman run --rm \
+  -v lyceum-data:/data \
+  -e CALIBRE_SERVER_URL=http://calibre:8080 \
+  ghcr.io/matthewp/lyceum:latest npm run import
+```
+
+It downloads every book and cover and stores them in Lyceum's database and file store. If the content server needs a login, add `CALIBRE_USERNAME` and `CALIBRE_PASSWORD`; to pick a library other than the default, set `CALIBRE_LIBRARY_ID`.
+
+### Running from source
+
+Lyceum needs Node 24.
+
+```bash
+npm install
+AUTH_PASSWORD=your-secret DATA_DIR=./data npm run dev
+```
+
+For production:
+
+```bash
+npm run build
+AUTH_PASSWORD=your-secret DATA_DIR=/var/lib/lyceum BASE_URL=https://lyceum.yourdomain.com npm start
+```
+
+The import works the same way from a checkout: `CALIBRE_SERVER_URL=http://calibre:8080 DATA_DIR=./data npm run import`.
+
+To build the image yourself, the included `Containerfile` uses `node:24-slim`:
+
+```bash
+podman build -t lyceum .
 ```
 
 ## Format Conversion
@@ -114,6 +134,8 @@ The `convert_book` MCP tool converts a book from one format to another (e.g. EPU
 | `set_metadata` | Update metadata fields on a book (title, authors, tags, series, etc.) |
 | `set_cover` | Set a book's cover image from a URL |
 | `fetch_metadata` | Search Google Books for metadata by title, author, or ISBN |
+| `mark_read` | Mark a book as read (optionally on a date), or clear it |
+| `create_book_from_url` | Fetch a web page and add the article to the library as an EPUB |
 | `remove_book` | Permanently remove one or more books from the library |
 | `remove_format` | Remove specific file formats from a book (e.g. remove MOBI but keep EPUB) |
 | `convert_book` | Convert a book to a different format (e.g. EPUB to MOBI) |
@@ -123,6 +145,7 @@ The `convert_book` MCP tool converts a book from one format to another (e.g. EPU
 | `list_devices` | List all configured e-reader devices, with each one's sign-in state, whether it's reachable, and its last send |
 | `remove_device` | Remove a configured device |
 | `send_to_device` | Send a book to an e-reader device |
+| `send_url_to_device` | Fetch a web page, convert the article to an EPUB and send it straight to a device, without saving it |
 | `get_opds_settings` | Get current OPDS catalog settings |
 | `set_opds_settings` | Configure OPDS catalog (enable/disable, set username and password) |
 | `get_kosync_settings` | Get current KOSync (reading progress sync) settings |
@@ -369,3 +392,11 @@ KOReader sends an MD5-hashed password in request headers on every sync call. Onl
 Lyceum uses OAuth 2.1 with dynamic client registration. When a client connects, it registers automatically, then the user authenticates with the `AUTH_PASSWORD`. Sessions are persisted to disk so they survive server restarts.
 
 Download and upload links use HMAC-SHA256 signed URLs so they can be opened in a browser without additional authentication.
+
+## Website
+
+The project site at [lyceum.spooky.click](https://lyceum.spooky.click) lives in [`site/`](site/), a separate static Astro project. See [site/README.md](site/README.md) to run or deploy it.
+
+## License
+
+BSD-3-Clause. See [LICENSE](LICENSE).
